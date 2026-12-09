@@ -1,6 +1,8 @@
 from django import forms
 from django.contrib.auth import get_user_model
 
+from core.widgets import FechaInput
+
 from .models import Jefatura
 
 
@@ -19,7 +21,4 @@ class JefaturaForm(forms.ModelForm):
     class Meta:
         model = Jefatura
         fields = ['departamento', 'usuario', 'desde', 'hasta']
-        widgets = {
-            campo: forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d')
-            for campo in ('desde', 'hasta')
-        }
+        widgets = {'desde': FechaInput, 'hasta': FechaInput}

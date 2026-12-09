@@ -4,7 +4,8 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import F, Q
 from django.db.models.functions import Lower
-from django.utils import timezone
+
+from core.vigencia import VigenciaQuerySet
 
 
 class Unidad(models.Model):
@@ -72,12 +73,6 @@ class Departamento(Unidad):
         return jefatura.usuario if jefatura else None
 
 
-class JefaturaQuerySet(models.QuerySet):
-    def vigentes(self, fecha=None):
-        fecha = fecha or timezone.localdate()
-        return self.filter(Q(hasta__isnull=True) | Q(hasta__gte=fecha), desde__lte=fecha)
-
-
 class Jefatura(models.Model):
     """Período durante el cual una persona dirige un departamento (ambas fechas incluidas)."""
 
@@ -90,7 +85,7 @@ class Jefatura(models.Model):
         'vigente hasta', null=True, blank=True, help_text='Dejar vacío si no tiene fecha de fin.'
     )
 
-    objects = JefaturaQuerySet.as_manager()
+    objects = VigenciaQuerySet.as_manager()
 
     class Meta:
         ordering = ['departamento__nombre', '-desde']
