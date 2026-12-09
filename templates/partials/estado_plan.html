@@ -1,0 +1,1 @@
+<span class="badge {% if plan.estado == 'aprobado' %}badge-uho{% elif plan.estado == 'devuelto' %}text-bg-warning{% elif plan.estado == 'revision' %}text-bg-info{% else %}text-bg-secondary{% endif %}">{{ plan.get_estado_display }}</span>

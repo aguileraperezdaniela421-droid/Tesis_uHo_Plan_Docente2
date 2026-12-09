@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     'estructura',
     'auditoria',
     'catalogos',
+    'planes',
 ]
 
 MIDDLEWARE = [

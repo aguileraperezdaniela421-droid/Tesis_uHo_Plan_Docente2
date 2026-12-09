@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block titulo %}Copiar actividades{% endblock %}
+
+{% block contenido %}
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card tarjeta-uho"><div class="card-body p-4">
+        <h1 class="h4 titulo-uho mb-3">Copiar actividades</h1>
+        {% if form.fields.actividades.queryset %}
+          <p class="text-secondary">Del curso {{ anterior.curso }}. La fecha límite pasará al final del curso actual; ajústela después.</p>
+          <form method="post" novalidate>
+            {% csrf_token %}
+            {% include "partials/form_errors.html" %}
+            {% include "partials/form_field.html" with field=form.actividades %}
+            <div class="d-flex gap-2">
+              {% include "partials/botones.html" with tipo="guardar" texto="Copiar" only %}
+              {% include "partials/botones.html" with tipo="secundario" url=url_lista texto="Cancelar" only %}
+            </div>
+          </form>
+        {% else %}
+          <p>No tiene un plan de un curso anterior con actividades que copiar.</p>
+          {% include "partials/botones.html" with tipo="secundario" url=url_lista texto="Volver" only %}
+        {% endif %}
+      </div></div>
+    </div>
+  </div>
+{% endblock %}

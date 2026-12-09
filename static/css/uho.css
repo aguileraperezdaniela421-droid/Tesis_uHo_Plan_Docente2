@@ -68,3 +68,7 @@ body { background-color: #f4f5f8; }
   box-shadow: 0 0 0 .25rem rgba(34, 46, 88, .25);
 }
 .form-check-input:checked { background-color: var(--uho-azul); border-color: var(--uho-azul); }
+
+/* Grupos de casillas generados por Django. */
+div.form-check-input { width: auto; height: auto; float: none; border: 0; background: none; margin: 0; }
+div.form-check-input input { margin-right: .5rem; }

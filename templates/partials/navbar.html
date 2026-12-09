@@ -14,6 +14,11 @@
           <li class="nav-item">
             <a class="nav-link{% if request.resolver_match.view_name == 'core:inicio' %} active{% endif %}" href="{% url 'core:inicio' %}">Inicio</a>
           </li>
+          {% if tiene_planes %}
+            <li class="nav-item">
+              <a class="nav-link{% if request.resolver_match.app_name == 'planes' %} active{% endif %}" href="{% url 'planes:lista' %}">Mis planes</a>
+            </li>
+          {% endif %}
           {% if es_administrador %}
             <li class="nav-item dropdown">
               <a class="nav-link dropdown-toggle{% if request.resolver_match.app_name == 'estructura' %} active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Estructura</a>
