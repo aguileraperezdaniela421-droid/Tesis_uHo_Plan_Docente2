@@ -5,14 +5,14 @@
 Aplicación Django con plantillas (MVT). Está pensada para una intranet **sin acceso a internet**:
 Bootstrap y el logo se sirven desde `static/`; no se usa ningún CDN.
 
-Estado actual: base del proyecto, interfaz común, autenticación y estructura institucional. Los módulos funcionales se agregan según el
+Estado actual: base del proyecto, interfaz común, autenticación, estructura institucional, usuarios y roles. Los módulos funcionales se agregan según el
 orden descrito en [diseno.md](diseno.md).
 
 | Carpeta | Contenido |
 |---|---|
 | `config/` | Configuración del proyecto |
 | `core/` | Página de inicio y utilidades comunes |
-| `cuentas/` | Usuarios y acceso |
+| `cuentas/` | Usuarios, acceso, perfiles docentes, roles y permisos |
 | `estructura/` | Sedes, facultades y centros, departamentos y jefaturas |
 | `templates/` | `base.html` y componentes reutilizables en `partials/` |
 | `static/` | Estilos (`css/uho.css`), logo y Bootstrap |
@@ -36,7 +36,7 @@ plantillas de `templates/crud/`.
 ## Acceso y seguridad
 
 - Todas las páginas exigen iniciar sesión.
-- **No hay auto-registro.** El administrador crea las cuentas desde *Crear cuenta*; la persona
+- **No hay auto-registro.** El administrador crea las cuentas desde *Usuarios → Crear cuenta*; la persona
   debe cambiar la contraseña la primera vez que entra.
 - La primera cuenta de administración se crea con `python manage.py createsuperuser`.
 - Tras 5 intentos fallidos desde un mismo equipo, ese usuario queda bloqueado 15 minutos. El
@@ -44,6 +44,28 @@ plantillas de `templates/crud/`.
 - La sesión caduca tras 30 minutos de inactividad o al cerrar el navegador.
 - Los valores anteriores se ajustan en `.env`.
 - Para la autenticación institucional, ver [integracion_aga.md](integracion_aga.md).
+
+## Roles y permisos
+
+| Rol | Cómo se obtiene | Qué permite |
+|---|---|---|
+| Profesor | Perfil docente activo | Su propio plan |
+| Jefe de departamento | Jefatura vigente | Planes de su departamento |
+| Directivo autorizado | Asignación con una sede, facultad o departamento | Consultar su ámbito |
+| Administrador institucional | Asignación hecha por un Superadmin | Estructura, usuarios y ámbitos; no consulta planes |
+| Superadmin | `createsuperuser` o concedido por otro Superadmin | Todo |
+
+- Una persona puede tener varios roles.
+- Solo un Superadmin modifica las cuentas de administradores y superadministradores.
+- Las cuentas no se borran: se desactivan.
+- Toda consulta por ámbito debe usar `cuentas.permisos.departamentos_visibles`.
+
+**Seguridad reforzada del Superadmin:** contraseña de 12 caracteres como mínimo, sesión que caduca
+a los 15 minutos sin actividad, y confirmación de la contraseña (válida 5 minutos) antes de
+cambiar roles, jefaturas o contraseñas ajenas. Si entra con una contraseña más corta, se le obliga
+a cambiarla.
+
+No se usa la administración de Django (`/admin/`).
 
 ## Estructura institucional
 

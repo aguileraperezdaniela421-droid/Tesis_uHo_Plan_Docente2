@@ -73,6 +73,13 @@ Jerarquía **Sede → Facultad → Departamento**. Los centros (RF-06) se regist
 facultad, distinguidos por un campo de tipo. Cada departamento tiene un solo jefe a la vez, con un
 período de vigencia.
 
+### Roles
+
+Profesor (perfil docente: departamento, categoría y estado), Jefe de departamento (derivado de la
+jefatura vigente), Directivo autorizado, Administrador institucional y Superadmin. El Superadmin
+tiene contraseña mínima de 12 caracteres, sesión de 15 minutos y confirmación de contraseña para
+cambiar roles.
+
 ## 5. Autenticación y AGA
 
 Modelo de usuario propio desde la primera migración, con un campo opcional para el identificador
@@ -141,7 +148,6 @@ Cada módulo incluye sus pruebas.
 | Tema | Se necesita antes del módulo |
 |---|---|
 | Mockup de referencia | 1 |
-| Qué exige la "seguridad reforzada" del Superadmin | 4 |
 | Quién aprueba el plan del jefe de departamento | 8 |
 | Plantilla institucional XLSX | 9 |
 | Escala de evaluación | 13 |

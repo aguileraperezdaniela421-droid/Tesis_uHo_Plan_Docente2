@@ -67,8 +67,8 @@ Estos pasos sirven si AGA **verifica usuario y contraseña** (LDAP o API).
    AGA_TIEMPO_ESPERA=5
    ```
 
-4. Vincular las cuentas existentes rellenando `aga_id` (en la administración de Django o con un
-   comando de carga).
+4. Vincular las cuentas existentes rellenando `aga_id` (en *Usuarios → Editar* o con un comando
+   de carga).
 
 5. Probar: cuenta vinculada, cuenta sin vincular, cuenta inactiva, contraseña errónea, servicio
    caído y acceso local alternativo. Hay pruebas de base en `cuentas/tests.py` (`AGATests`).
