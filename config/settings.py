@@ -24,7 +24,6 @@ ALLOWED_HOSTS = [
 ]
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -42,6 +41,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'cuentas.middleware.InactividadSuperadminMiddleware',
     # Todas las vistas exigen sesión salvo las marcadas como públicas.
     'django.contrib.auth.middleware.LoginRequiredMiddleware',
     'cuentas.middleware.CambioClaveObligatorioMiddleware',
@@ -66,6 +66,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'cuentas.context_processors.roles',
             ],
         },
     },
@@ -116,6 +117,11 @@ SESSION_COOKIE_AGE = int(os.environ.get('SESION_MINUTOS', '30')) * 60
 SESSION_SAVE_EVERY_REQUEST = True
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 
+# Seguridad reforzada del Superadmin.
+SUPERADMIN_LONGITUD_CLAVE = 12
+SUPERADMIN_SESION_MINUTOS = 15
+CONFIRMACION_MINUTOS = 5
+
 # Activar solo cuando el servidor publique el sistema por HTTPS.
 if os.environ.get('DJANGO_HTTPS', 'False').lower() == 'true':
     SECURE_SSL_REDIRECT = True
@@ -129,6 +135,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
     {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
+    {'NAME': 'cuentas.validators.LongitudSuperadminValidator'},
 ]
 
 LANGUAGE_CODE = 'es'

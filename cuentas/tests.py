@@ -123,14 +123,6 @@ class BloqueoTests(Base):
 
         self.assertTrue(self.sesion_iniciada())
 
-    def test_tambien_protege_el_acceso_de_administracion(self):
-        Usuario.objects.filter(pk=self.usuario.pk).update(is_staff=True)
-        self.fallar(3)
-
-        self.client.post('/admin/login/', {'username': 'profe', 'password': CLAVE})
-
-        self.assertFalse(self.sesion_iniciada())
-
 
 class CrearCuentaTests(Base):
     datos = {

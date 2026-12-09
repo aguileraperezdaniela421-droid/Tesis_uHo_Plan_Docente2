@@ -6,7 +6,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from cuentas.models import Usuario
+from cuentas.models import AsignacionRol, Usuario
 
 from .models import Departamento, Facultad, Jefatura, Sede
 
@@ -19,7 +19,10 @@ class Base(TestCase):
         cls.departamento = Departamento.objects.create(nombre='Programación', facultad=cls.facultad)
         cls.ana = Usuario.objects.create_user('ana', first_name='Ana', last_name='Pérez')
         cls.luis = Usuario.objects.create_user('luis')
-        cls.admin = Usuario.objects.create_superuser('admin')
+        cls.admin = Usuario.objects.create_user('admin')
+        AsignacionRol.objects.create(
+            usuario=cls.admin, rol=AsignacionRol.Rol.ADMINISTRADOR, desde=timezone.localdate()
+        )
 
     def jefatura(self, usuario, desde, hasta=None, departamento=None):
         nueva = Jefatura(

@@ -6,7 +6,7 @@
   <div class="row justify-content-center">
     <div class="col-md-8 col-lg-6">
       <div class="card tarjeta-uho"><div class="card-body p-4">
-        <h1 class="h4 titulo-uho mb-3">{% if object %}Editar{% else %}Añadir{% endif %}: {{ titulo }}</h1>
+        <h1 class="h4 titulo-uho mb-3">{% if encabezado %}{{ encabezado }}{% else %}{% if object %}Editar{% else %}Añadir{% endif %}: {{ titulo }}{% endif %}</h1>
         <form method="post" novalidate>
           {% csrf_token %}
           {% include "partials/form_errors.html" %}

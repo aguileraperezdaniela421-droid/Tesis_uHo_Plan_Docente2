@@ -14,7 +14,7 @@
           <li class="nav-item">
             <a class="nav-link{% if request.resolver_match.view_name == 'core:inicio' %} active{% endif %}" href="{% url 'core:inicio' %}">Inicio</a>
           </li>
-          {% if user.is_superuser %}
+          {% if es_administrador %}
             <li class="nav-item dropdown">
               <a class="nav-link dropdown-toggle{% if request.resolver_match.app_name == 'estructura' %} active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Estructura</a>
               <ul class="dropdown-menu">
@@ -25,7 +25,7 @@
               </ul>
             </li>
             <li class="nav-item">
-              <a class="nav-link{% if request.resolver_match.view_name == 'cuentas:crear' %} active{% endif %}" href="{% url 'cuentas:crear' %}">Crear cuenta</a>
+              <a class="nav-link{% if request.resolver_match.view_name == 'cuentas:usuarios' %} active{% endif %}" href="{% url 'cuentas:usuarios' %}">Usuarios</a>
             </li>
           {% endif %}
         </ul>

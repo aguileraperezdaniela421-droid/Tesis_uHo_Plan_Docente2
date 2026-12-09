@@ -1,11 +1,10 @@
 from django.contrib.auth.mixins import UserPassesTestMixin
 
+from cuentas import permisos
+
 
 class SoloAdministradorMixin(UserPassesTestMixin):
-    """Restringe una vista a la administración.
-
-    El rol de administrador institucional se incorpora en el módulo de usuarios y roles.
-    """
+    """Restringe una vista al administrador institucional y al Superadmin."""
 
     def test_func(self):
-        return self.request.user.is_superuser
+        return permisos.es_administrador(self.request.user)

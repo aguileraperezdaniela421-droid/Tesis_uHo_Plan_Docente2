@@ -1,6 +1,8 @@
 from django.utils import timezone
 
 from core import crud
+from core.vigencia import estado_vigencia
+from cuentas.mixins import ConfirmarClaveMixin
 
 from .forms import JefaturaForm
 from .models import Departamento, Facultad, Jefatura, Sede
@@ -93,15 +95,6 @@ class DepartamentoBorrar(DepartamentoBase, crud.BorrarView):
     pass
 
 
-def vigencia(jefatura):
-    hoy = timezone.localdate()
-    if jefatura.desde > hoy:
-        return 'Futura'
-    if jefatura.hasta and jefatura.hasta < hoy:
-        return 'Finalizada'
-    return 'Vigente'
-
-
 class JefaturaBase:
     model = Jefatura
     titulo = 'Jefaturas'
@@ -115,22 +108,22 @@ class JefaturaLista(JefaturaBase, crud.ListaView):
         ('Jefe', lambda j: j.nombre_jefe),
         ('Desde', lambda j: j.desde),
         ('Hasta', lambda j: j.hasta or 'Sin fecha final'),
-        ('Estado', vigencia),
+        ('Estado', estado_vigencia),
     )
 
     def puede_borrar(self, jefatura):
-        return jefatura.desde > timezone.localdate()
+        return jefatura.desde >= timezone.localdate()
 
 
-class JefaturaCrear(JefaturaBase, crud.CrearView):
+class JefaturaCrear(ConfirmarClaveMixin, JefaturaBase, crud.CrearView):
     form_class = JefaturaForm
 
 
-class JefaturaEditar(JefaturaBase, crud.EditarView):
+class JefaturaEditar(ConfirmarClaveMixin, JefaturaBase, crud.EditarView):
     form_class = JefaturaForm
 
 
-class JefaturaBorrar(JefaturaBase, crud.BorrarView):
+class JefaturaBorrar(ConfirmarClaveMixin, JefaturaBase, crud.BorrarView):
     def get_queryset(self):
         # Lo ya iniciado es historial: se cierra con la fecha final, no se borra.
-        return Jefatura.objects.filter(desde__gt=timezone.localdate())
+        return Jefatura.objects.filter(desde__gte=timezone.localdate())

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ cuenta.nombre_visible }}{% endblock %}
+
+{% block contenido %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 titulo-uho mb-0">{{ cuenta.nombre_visible }}</h1>
+    {% url 'cuentas:usuarios' as url_usuarios %}
+    {% include "partials/botones.html" with tipo="secundario" url=url_usuarios texto="Volver" only %}
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-lg-6">
+      <div class="card h-100 tarjeta-uho"><div class="card-body">
+        <h2 class="h5">Cuenta</h2>
+        <dl class="row mb-3">
+          <dt class="col-sm-4">Usuario</dt><dd class="col-sm-8">{{ cuenta.username }}</dd>
+          <dt class="col-sm-4">Correo</dt><dd class="col-sm-8">{{ cuenta.email|default:"—" }}</dd>
+          <dt class="col-sm-4">ID AGA</dt><dd class="col-sm-8">{{ cuenta.aga_id|default:"—" }}</dd>
+          <dt class="col-sm-4">Estado</dt><dd class="col-sm-8">{% if cuenta.is_active %}Activa{% else %}Inactiva{% endif %}</dd>
+          <dt class="col-sm-4">Roles</dt><dd class="col-sm-8">{% for rol in roles %}<span class="badge badge-uho me-1">{{ rol }}</span>{% empty %}—{% endfor %}</dd>
+        </dl>
+        {% if puede_modificar %}
+          <a class="btn btn-sm btn-outline-uho" href="{% url 'cuentas:usuario_editar' cuenta.pk %}">Editar</a>
+          <a class="btn btn-sm btn-outline-uho" href="{% url 'cuentas:usuario_clave' cuenta.pk %}">Restablecer contraseña</a>
+        {% endif %}
+        {% if puede_superadmin %}
+          <form method="post" action="{% url 'cuentas:superadmin' cuenta.pk %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-danger">{% if cuenta.is_superuser %}Retirar Superadmin{% else %}Conceder Superadmin{% endif %}</button>
+          </form>
+        {% endif %}
+      </div></div>
+    </div>
+    <div class="col-lg-6">
+      <div class="card h-100 tarjeta-uho"><div class="card-body">
+        <h2 class="h5">Perfil docente</h2>
+        {% if perfil %}
+          <dl class="row mb-3">
+            <dt class="col-sm-4">Departamento</dt><dd class="col-sm-8">{{ perfil.departamento }}</dd>
+            <dt class="col-sm-4">Categoría</dt><dd class="col-sm-8">{{ perfil.get_categoria_display }}</dd>
+            <dt class="col-sm-4">Estado</dt><dd class="col-sm-8">{% if perfil.activo %}Activo{% else %}Inactivo{% endif %}</dd>
+          </dl>
+        {% else %}
+          <p class="text-secondary">No tiene perfil docente.</p>
+        {% endif %}
+        <a class="btn btn-sm btn-outline-uho" href="{% url 'cuentas:perfil' cuenta.pk %}">{% if perfil %}Editar perfil{% else %}Crear perfil{% endif %}</a>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 titulo-uho mb-0">Roles asignados</h2>
+    <a class="btn btn-sm btn-uho" href="{% url 'cuentas:rol_asignar' cuenta.pk %}">Asignar rol</a>
+  </div>
+  <div class="card tarjeta-uho">
+    <div class="table-responsive">
+      <table class="table table-uho align-middle mb-0">
+        <thead><tr><th>Rol</th><th>Ámbito</th><th>Desde</th><th>Hasta</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+          {% for fila in asignaciones %}
+            <tr>
+              <td>{{ fila.registro.get_rol_display }}</td>
+              <td>{{ fila.registro.ambito }}</td>
+              <td>{{ fila.registro.desde }}</td>
+              <td>{{ fila.registro.hasta|default:"Sin fecha final" }}</td>
+              <td>{{ fila.estado }}</td>
+              <td class="text-end">
+                {% if fila.retirable %}
+                  <form method="post" action="{% url 'cuentas:rol_retirar' fila.registro.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Retirar</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-center text-secondary py-3">Sin roles asignados. El rol de jefe se gestiona en Estructura → Jefaturas.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

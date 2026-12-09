@@ -3,6 +3,9 @@
 {% block contenido %}
   <h1 class="h3 titulo-uho">UHo PlanDocente</h1>
   <p class="text-secondary">Elaboración, aprobación, seguimiento y evaluación de los planes individuales de trabajo docente.</p>
+  {% if roles %}
+    <p>Sus roles: {% for rol in roles %}<span class="badge badge-uho me-1">{{ rol }}</span>{% endfor %}</p>
+  {% endif %}
 
   <div class="row g-3">
     <div class="col-md-4">

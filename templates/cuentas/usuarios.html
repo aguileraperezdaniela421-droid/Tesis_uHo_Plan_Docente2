@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block titulo %}Usuarios{% endblock %}
+
+{% block contenido %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 titulo-uho mb-0">Usuarios</h1>
+    {% url 'cuentas:crear' as url_crear %}
+    {% include "partials/botones.html" with tipo="guardar" url=url_crear texto="Crear cuenta" only %}
+  </div>
+  <div class="card tarjeta-uho">
+    <div class="table-responsive">
+      <table class="table table-uho table-hover align-middle mb-0">
+        <thead>
+          <tr><th>Nombre</th><th>Usuario</th><th>Departamento</th><th>Roles</th><th>Estado</th></tr>
+        </thead>
+        <tbody>
+          {% for cuenta, roles in filas %}
+            <tr>
+              <td><a href="{% url 'cuentas:usuario' cuenta.pk %}">{{ cuenta.nombre_visible }}</a></td>
+              <td>{{ cuenta.username }}</td>
+              <td>{{ cuenta.perfil_docente.departamento|default:"—" }}</td>
+              <td>{% for rol in roles %}<span class="badge badge-uho me-1">{{ rol }}</span>{% empty %}—{% endfor %}</td>
+              <td>{% if cuenta.is_active %}Activa{% else %}Inactiva{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "partials/paginacion.html" %}
+{% endblock %}
