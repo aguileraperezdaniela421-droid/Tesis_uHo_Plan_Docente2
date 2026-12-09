@@ -5,7 +5,7 @@
 Aplicación Django con plantillas (MVT). Está pensada para una intranet **sin acceso a internet**:
 Bootstrap y el logo se sirven desde `static/`; no se usa ningún CDN.
 
-Estado actual: base del proyecto, interfaz común, autenticación, estructura institucional, usuarios, roles y auditoría. Los módulos funcionales se agregan según el
+Estado actual: base del proyecto, interfaz común, autenticación, estructura institucional, usuarios, roles, auditoría, catálogos y períodos. Los módulos funcionales se agregan según el
 orden descrito en [diseno.md](diseno.md).
 
 | Carpeta | Contenido |
@@ -15,6 +15,7 @@ orden descrito en [diseno.md](diseno.md).
 | `cuentas/` | Usuarios, acceso, perfiles docentes, roles y permisos |
 | `estructura/` | Sedes, facultades y centros, departamentos y jefaturas |
 | `auditoria/` | Registro de cambios y accesos |
+| `catalogos/` | Cursos académicos, semestres, catálogos, plantillas y configuración |
 | `templates/` | `base.html` y componentes reutilizables en `partials/` |
 | `static/` | Estilos (`css/uho.css`), logo y Bootstrap |
 
@@ -81,6 +82,20 @@ filtrar por usuario, acción y fechas.
   la base de datos sí podría: hay que restringir ese acceso y respaldarla.
 - Para auditar un modelo nuevo, añadirlo en `auditoria/apps.py`. Las operaciones masivas
   (`update`, `bulk_create`) no quedan registradas y no deben usarse sobre modelos auditados.
+
+## Catálogos y períodos
+
+Menú *Catálogos* (solo administración).
+
+- **Curso académico:** el año lectivo (por ejemplo, 2026-2027), no una asignatura. Los cursos no
+  se solapan.
+- **Semestres:** dos por curso, con sus fechas y el plazo (apertura y cierre) de evaluación.
+- **Dimensiones:** vienen cargadas Docencia, Investigación, Extensión, Superación y Gestión. No se
+  borran, solo se desactivan.
+- **Tipos de actividad** (por dimensión) e **indicadores** (catálogo independiente, cuantitativos
+  con unidad o cualitativos).
+- **Plantillas:** una por categoría docente, con actividades sugeridas y horas previstas.
+- **Configuración general:** curso activo y días de aviso antes de un vencimiento.
 
 ## Estructura institucional
 

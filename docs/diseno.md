@@ -83,6 +83,13 @@ cambiar roles.
 **Segregación de funciones:** un administrador no puede alterar su propio acceso, y nadie podrá
 aprobar ni evaluar su propio plan (se aplica en los módulos de aprobación y evaluación).
 
+### Catálogos
+
+"Curso" es el año académico, no una asignatura: las asignaturas se describen como actividades del
+plan. Los indicadores son un catálogo plano (RF-09 y sección 8), sin depender de tipos ni
+dimensiones; en cada actividad del plan se podrá además escribir el indicador y la meta. Las
+dimensiones no se borran, solo se desactivan.
+
 ## 5. Autenticación y AGA
 
 Modelo de usuario propio desde la primera migración, con un campo opcional para el identificador
