@@ -333,3 +333,81 @@ class SuperadminTests(Base):
 
     def test_los_demas_conservan_la_sesion(self):
         self.assertEqual(self.inactividad(self.profe, 16), 200)
+
+
+class SegregacionDeFuncionesTests(Base):
+    """Un administrador no puede alterar su propio nivel de acceso."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.admin)
+
+    def datos_jefatura(self, usuario):
+        return {
+            'departamento': self.programacion.pk,
+            'usuario': usuario.pk,
+            'desde': self.hoy.isoformat(),
+        }
+
+    def test_no_se_asigna_roles(self):
+        respuesta = self.client.post(
+            reverse('cuentas:rol_asignar', args=[self.admin.pk]),
+            {'rol': Rol.DIRECTIVO, 'sede': self.sede.pk, 'desde': self.hoy.isoformat()},
+        )
+
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertEqual(set(permisos.departamentos_visibles(self.admin)), set())
+
+    def test_no_retira_sus_propios_roles(self):
+        propia = self.admin.asignaciones.get()
+
+        respuesta = self.client.post(reverse('cuentas:rol_retirar', args=[propia.pk]))
+
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertTrue(permisos.es_administrador(self.admin))
+
+    def test_no_cambia_su_perfil_docente(self):
+        respuesta = self.client.post(
+            reverse('cuentas:perfil', args=[self.admin.pk]),
+            {'departamento': self.redes.pk, 'categoria': 'titular', 'activo': 'on'},
+        )
+
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertFalse(PerfilDocente.objects.filter(usuario=self.admin).exists())
+
+    def test_no_se_nombra_jefe(self):
+        self.client.post(reverse('estructura:jefaturas_crear'), self.datos_jefatura(self.admin))
+
+        self.assertFalse(Jefatura.objects.exists())
+
+    def test_no_toca_su_propia_jefatura(self):
+        propia = Jefatura.objects.create(
+            usuario=self.admin, departamento=self.programacion, desde=self.hoy
+        )
+
+        editar = self.client.post(
+            reverse('estructura:jefaturas_editar', args=[propia.pk]),
+            self.datos_jefatura(self.profe),
+        )
+        borrar = self.client.post(reverse('estructura:jefaturas_borrar', args=[propia.pk]))
+
+        self.assertEqual((editar.status_code, borrar.status_code), (403, 403))
+        propia.refresh_from_db()
+        self.assertEqual(propia.usuario, self.admin)
+        lista = self.client.get(reverse('estructura:jefaturas'))
+        self.assertNotContains(lista, reverse('estructura:jefaturas_editar', args=[propia.pk]))
+
+    def test_si_gestiona_el_acceso_de_otros(self):
+        self.client.post(reverse('estructura:jefaturas_crear'), self.datos_jefatura(self.profe))
+
+        self.assertEqual(self.programacion.jefe_en(), self.profe)
+
+    def test_el_superadmin_no_tiene_esta_limitacion(self):
+        self.client.force_login(self.jefe_super)
+        self.confirmar_clave()
+
+        self.client.post(
+            reverse('estructura:jefaturas_crear'), self.datos_jefatura(self.jefe_super)
+        )
+
+        self.assertEqual(self.programacion.jefe_en(), self.jefe_super)

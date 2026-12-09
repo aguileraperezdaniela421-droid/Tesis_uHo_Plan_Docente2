@@ -44,14 +44,18 @@
         {% else %}
           <p class="text-secondary">No tiene perfil docente.</p>
         {% endif %}
-        <a class="btn btn-sm btn-outline-uho" href="{% url 'cuentas:perfil' cuenta.pk %}">{% if perfil %}Editar perfil{% else %}Crear perfil{% endif %}</a>
+        {% if puede_cambiar_acceso %}
+          <a class="btn btn-sm btn-outline-uho" href="{% url 'cuentas:perfil' cuenta.pk %}">{% if perfil %}Editar perfil{% else %}Crear perfil{% endif %}</a>
+        {% else %}
+          <p class="small text-secondary mb-0">Sus propios datos de acceso solo puede cambiarlos un Superadmin.</p>
+        {% endif %}
       </div></div>
     </div>
   </div>
 
   <div class="d-flex justify-content-between align-items-center mb-2">
     <h2 class="h5 titulo-uho mb-0">Roles asignados</h2>
-    <a class="btn btn-sm btn-uho" href="{% url 'cuentas:rol_asignar' cuenta.pk %}">Asignar rol</a>
+    {% if puede_cambiar_acceso %}<a class="btn btn-sm btn-uho" href="{% url 'cuentas:rol_asignar' cuenta.pk %}">Asignar rol</a>{% endif %}
   </div>
   <div class="card tarjeta-uho">
     <div class="table-responsive">

@@ -22,3 +22,8 @@ class JefaturaForm(forms.ModelForm):
         model = Jefatura
         fields = ['departamento', 'usuario', 'desde', 'hasta']
         widgets = {'desde': FechaInput, 'hasta': FechaInput}
+
+    def __init__(self, *args, actor, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not actor.is_superuser:  # Nadie se nombra jefe a sí mismo.
+            self.fields['usuario'].queryset = self.fields['usuario'].queryset.exclude(pk=actor.pk)

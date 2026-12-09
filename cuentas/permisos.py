@@ -39,6 +39,11 @@ def puede_modificar(actor, cuenta):
     return actor.is_superuser or (es_administrador(actor) and not es_privilegiado(cuenta))
 
 
+def puede_cambiar_acceso(actor, cuenta):
+    """Segregación de funciones: nadie altera su propio acceso, salvo el Superadmin."""
+    return actor.is_superuser or actor.pk != cuenta.pk
+
+
 def departamentos_visibles(usuario):
     """Departamentos cuyos planes puede consultar, además de su propio plan."""
     if not _activo(usuario):

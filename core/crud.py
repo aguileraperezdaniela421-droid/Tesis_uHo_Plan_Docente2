@@ -30,6 +30,9 @@ class ListaView(CrudMixin, ListView):
     paginate_by = 25
     columnas = ()  # Pares (encabezado, función que recibe el objeto).
 
+    def puede_editar(self, objeto):
+        return True
+
     def puede_borrar(self, objeto):
         return True
 
@@ -39,7 +42,11 @@ class ListaView(CrudMixin, ListView):
         contexto['filas'] = [
             {
                 'celdas': [valor(objeto) for _, valor in self.columnas],
-                'editar': reverse(f'{self.ruta}_editar', args=[objeto.pk]),
+                'editar': (
+                    reverse(f'{self.ruta}_editar', args=[objeto.pk])
+                    if self.puede_editar(objeto)
+                    else None
+                ),
                 'borrar': (
                     reverse(f'{self.ruta}_borrar', args=[objeto.pk])
                     if self.puede_borrar(objeto)

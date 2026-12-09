@@ -21,7 +21,7 @@
             <tr>
               {% for celda in fila.celdas %}<td>{{ celda }}</td>{% endfor %}
               <td class="text-end text-nowrap">
-                <a class="btn btn-sm btn-outline-uho" href="{{ fila.editar }}">Editar</a>
+                {% if fila.editar %}<a class="btn btn-sm btn-outline-uho" href="{{ fila.editar }}">Editar</a>{% endif %}
                 {% if fila.borrar %}<a class="btn btn-sm btn-outline-danger" href="{{ fila.borrar }}">Borrar</a>{% endif %}
               </td>
             </tr>

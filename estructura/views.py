@@ -2,6 +2,7 @@ from django.utils import timezone
 
 from core import crud
 from core.vigencia import estado_vigencia
+from cuentas import permisos
 from cuentas.mixins import ConfirmarClaveMixin
 
 from .forms import JefaturaForm
@@ -101,6 +102,23 @@ class JefaturaBase:
     ruta = 'estructura:jefaturas'
 
 
+class JefaturaFormularioMixin:
+    form_class = JefaturaForm
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), 'actor': self.request.user}
+
+
+class JefaturaAjenaMixin:
+    """La jefatura propia no se modifica ni se borra (salvo el Superadmin)."""
+
+    def test_func(self):
+        if not super().test_func():
+            return False
+        jefatura = self.get_object()
+        return permisos.puede_cambiar_acceso(self.request.user, jefatura.usuario)
+
+
 class JefaturaLista(JefaturaBase, crud.ListaView):
     queryset = Jefatura.objects.select_related('departamento', 'usuario')
     columnas = (
@@ -111,19 +129,24 @@ class JefaturaLista(JefaturaBase, crud.ListaView):
         ('Estado', estado_vigencia),
     )
 
+    def puede_editar(self, jefatura):
+        return permisos.puede_cambiar_acceso(self.request.user, jefatura.usuario)
+
     def puede_borrar(self, jefatura):
-        return jefatura.desde >= timezone.localdate()
+        return jefatura.desde >= timezone.localdate() and self.puede_editar(jefatura)
 
 
-class JefaturaCrear(ConfirmarClaveMixin, JefaturaBase, crud.CrearView):
-    form_class = JefaturaForm
+class JefaturaCrear(ConfirmarClaveMixin, JefaturaBase, JefaturaFormularioMixin, crud.CrearView):
+    pass
 
 
-class JefaturaEditar(ConfirmarClaveMixin, JefaturaBase, crud.EditarView):
-    form_class = JefaturaForm
+class JefaturaEditar(
+    ConfirmarClaveMixin, JefaturaBase, JefaturaFormularioMixin, JefaturaAjenaMixin, crud.EditarView
+):
+    pass
 
 
-class JefaturaBorrar(ConfirmarClaveMixin, JefaturaBase, crud.BorrarView):
+class JefaturaBorrar(ConfirmarClaveMixin, JefaturaBase, JefaturaAjenaMixin, crud.BorrarView):
     def get_queryset(self):
         # Lo ya iniciado es historial: se cierra con la fecha final, no se borra.
         return Jefatura.objects.filter(desde__gte=timezone.localdate())

@@ -114,11 +114,13 @@ class UsuarioDetalleView(SoloAdministradorMixin, DetailView):
             perfil=getattr(cuenta, 'perfil_docente', None),
             puede_modificar=permisos.puede_modificar(actor, cuenta),
             puede_superadmin=actor.is_superuser and actor.pk != cuenta.pk,
+            puede_cambiar_acceso=permisos.puede_cambiar_acceso(actor, cuenta),
             asignaciones=[
                 {
                     'registro': asignacion,
                     'estado': estado_vigencia(asignacion),
                     'retirable': estado_vigencia(asignacion) != 'Finalizada'
+                    and permisos.puede_cambiar_acceso(actor, cuenta)
                     and (actor.is_superuser or asignacion.rol == AsignacionRol.Rol.DIRECTIVO),
                 }
                 for asignacion in asignaciones
@@ -154,6 +156,13 @@ class CuentaProtegidaMixin(CuentaMixin):
         return super().test_func() and permisos.puede_modificar(self.request.user, self.cuenta)
 
 
+class AccesoAjenoMixin(CuentaMixin):
+    def test_func(self):
+        return super().test_func() and permisos.puede_cambiar_acceso(
+            self.request.user, self.cuenta
+        )
+
+
 class UsuarioEditarView(CuentaProtegidaMixin, SuccessMessageMixin, UpdateView):
     model = Usuario
     form_class = EditarUsuarioForm
@@ -179,7 +188,7 @@ class RestablecerClaveView(ConfirmarClaveMixin, CuentaProtegidaMixin, FormView):
         return redirect(self.get_success_url())
 
 
-class PerfilDocenteView(CuentaMixin, SuccessMessageMixin, UpdateView):
+class PerfilDocenteView(AccesoAjenoMixin, SuccessMessageMixin, UpdateView):
     form_class = PerfilDocenteForm
     encabezado = 'Perfil docente'
     success_message = 'Perfil docente guardado.'
@@ -189,7 +198,7 @@ class PerfilDocenteView(CuentaMixin, SuccessMessageMixin, UpdateView):
         return PerfilDocente.objects.filter(usuario=cuenta).first() or PerfilDocente(usuario=cuenta)
 
 
-class AsignarRolView(ConfirmarClaveMixin, CuentaMixin, SuccessMessageMixin, CreateView):
+class AsignarRolView(ConfirmarClaveMixin, AccesoAjenoMixin, SuccessMessageMixin, CreateView):
     form_class = AsignacionRolForm
     encabezado = 'Asignar rol'
     success_message = 'Rol asignado.'
@@ -208,6 +217,11 @@ class RetirarRolView(ConfirmarClaveMixin, SoloAdministradorMixin, View):
 
     def url_retorno(self):
         return reverse('cuentas:usuario', args=[self.asignacion().usuario_id])
+
+    def test_func(self):
+        return super().test_func() and permisos.puede_cambiar_acceso(
+            self.request.user, self.asignacion().usuario
+        )
 
     def post(self, request, pk):
         asignacion = self.asignacion()
