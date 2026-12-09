@@ -16,7 +16,12 @@
           </li>
           {% if tiene_planes %}
             <li class="nav-item">
-              <a class="nav-link{% if request.resolver_match.app_name == 'planes' %} active{% endif %}" href="{% url 'planes:lista' %}">Mis planes</a>
+              <a class="nav-link{% if request.resolver_match.app_name == 'planes' and request.resolver_match.url_name != 'bandeja' %} active{% endif %}" href="{% url 'planes:lista' %}">Mis planes</a>
+            </li>
+          {% endif %}
+          {% if revisa_planes %}
+            <li class="nav-item">
+              <a class="nav-link{% if request.resolver_match.view_name == 'planes:bandeja' %} active{% endif %}" href="{% url 'planes:bandeja' %}">Revisión</a>
             </li>
           {% endif %}
           {% if es_administrador %}
@@ -28,6 +33,7 @@
                 <li><a class="dropdown-item" href="{% url 'estructura:departamentos' %}">Departamentos</a></li>
                 <li><a class="dropdown-item" href="{% url 'estructura:jefaturas' %}">Jefaturas</a></li>
                 <li><a class="dropdown-item" href="{% url 'estructura:responsables' %}">Responsables de facultad</a></li>
+                <li><a class="dropdown-item" href="{% url 'estructura:responsables_sede' %}">Responsables de sede</a></li>
               </ul>
             </li>
             <li class="nav-item dropdown">

@@ -172,3 +172,24 @@ class ResponsableFacultad(Cargo):
         verbose_name_plural = 'responsables de facultad'
         ordering = ['facultad__nombre', '-desde']
         constraints = _restricciones('responsable_facultad', 'facultad')
+
+
+class ResponsableSede(Cargo):
+    """Aprueba y evalúa los planes de los responsables de facultad de la sede."""
+
+    campo_unidad = 'sede'
+    nombre_cargo = 'responsabilidad'
+
+    sede = models.ForeignKey(Sede, models.PROTECT, related_name='responsables')
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        models.PROTECT,
+        related_name='sedes_a_cargo',
+        verbose_name='responsable',
+    )
+
+    class Meta:
+        verbose_name = 'responsable de sede'
+        verbose_name_plural = 'responsables de sede'
+        ordering = ['sede__nombre', '-desde']
+        constraints = _restricciones('responsable_sede', 'sede')

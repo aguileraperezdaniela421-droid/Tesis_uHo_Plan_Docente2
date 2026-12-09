@@ -5,8 +5,8 @@ from core.vigencia import estado_vigencia
 from cuentas import permisos
 from cuentas.mixins import ConfirmarClaveMixin
 
-from .forms import JefaturaForm, ResponsableFacultadForm
-from .models import Departamento, Facultad, Jefatura, ResponsableFacultad, Sede
+from .forms import JefaturaForm, ResponsableFacultadForm, ResponsableSedeForm
+from .models import Departamento, Facultad, Jefatura, ResponsableFacultad, ResponsableSede, Sede
 
 
 def estado(unidad):
@@ -193,5 +193,41 @@ class ResponsableEditar(
 
 class ResponsableBorrar(
     ConfirmarClaveMixin, ResponsableBase, CargoAjenoMixin, CargoBorrarMixin, crud.BorrarView
+):
+    pass
+
+
+class SedeResponsableBase:
+    model = ResponsableSede
+    formulario_cargo = ResponsableSedeForm
+    titulo = 'Responsables de sede'
+    ruta = 'estructura:responsables_sede'
+
+
+class SedeResponsableLista(SedeResponsableBase, CargoListaMixin, crud.ListaView):
+    queryset = ResponsableSede.objects.select_related('sede', 'usuario')
+    columnas = (
+        ('Sede', lambda r: r.sede),
+        ('Responsable', lambda r: r.nombre_titular),
+        ('Desde', lambda r: r.desde),
+        ('Hasta', lambda r: r.hasta or 'Sin fecha final'),
+        ('Estado', estado_vigencia),
+    )
+
+
+class SedeResponsableCrear(
+    ConfirmarClaveMixin, SedeResponsableBase, CargoFormularioMixin, crud.CrearView
+):
+    pass
+
+
+class SedeResponsableEditar(
+    ConfirmarClaveMixin, SedeResponsableBase, CargoFormularioMixin, CargoAjenoMixin, crud.EditarView
+):
+    pass
+
+
+class SedeResponsableBorrar(
+    ConfirmarClaveMixin, SedeResponsableBase, CargoAjenoMixin, CargoBorrarMixin, crud.BorrarView
 ):
     pass

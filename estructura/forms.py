@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 
 from core.widgets import FechaInput
 
-from .models import Jefatura, ResponsableFacultad
+from .models import Jefatura, ResponsableFacultad, ResponsableSede
 
 
 class UsuarioChoiceField(forms.ModelChoiceField):
@@ -35,4 +35,11 @@ class ResponsableFacultadForm(CargoForm):
     class Meta:
         model = ResponsableFacultad
         fields = ['facultad', 'usuario', 'desde', 'hasta']
+        widgets = {'desde': FechaInput, 'hasta': FechaInput}
+
+
+class ResponsableSedeForm(CargoForm):
+    class Meta:
+        model = ResponsableSede
+        fields = ['sede', 'usuario', 'desde', 'hasta']
         widgets = {'desde': FechaInput, 'hasta': FechaInput}

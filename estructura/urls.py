@@ -11,6 +11,7 @@ for ruta, prefijo in (
     ('departamentos', 'Departamento'),
     ('jefaturas', 'Jefatura'),
     ('responsables', 'Responsable'),
+    ('responsables_sede', 'SedeResponsable'),
 ):
     lista, crear, editar, borrar = (
         getattr(views, f'{prefijo}{accion}').as_view()
