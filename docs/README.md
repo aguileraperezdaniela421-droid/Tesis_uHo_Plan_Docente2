@@ -5,7 +5,7 @@
 Aplicación Django con plantillas (MVT). Está pensada para una intranet **sin acceso a internet**:
 Bootstrap y el logo se sirven desde `static/`; no se usa ningún CDN.
 
-Estado actual: base del proyecto, interfaz común, autenticación, estructura institucional, usuarios y roles. Los módulos funcionales se agregan según el
+Estado actual: base del proyecto, interfaz común, autenticación, estructura institucional, usuarios, roles y auditoría. Los módulos funcionales se agregan según el
 orden descrito en [diseno.md](diseno.md).
 
 | Carpeta | Contenido |
@@ -14,6 +14,7 @@ orden descrito en [diseno.md](diseno.md).
 | `core/` | Página de inicio y utilidades comunes |
 | `cuentas/` | Usuarios, acceso, perfiles docentes, roles y permisos |
 | `estructura/` | Sedes, facultades y centros, departamentos y jefaturas |
+| `auditoria/` | Registro de cambios y accesos |
 | `templates/` | `base.html` y componentes reutilizables en `partials/` |
 | `static/` | Estilos (`css/uho.css`), logo y Bootstrap |
 
@@ -68,6 +69,18 @@ cambiar roles, jefaturas o contraseñas ajenas. Si entra con una contraseña má
 a cambiarla.
 
 No se usa la administración de Django (`/admin/`).
+
+## Auditoría
+
+Menú *Auditoría*, **solo para el Superadmin**. Registra altas, cambios (valor anterior y nuevo),
+borrados, entradas, salidas y entradas fallidas, con usuario, fecha y dirección IP. Se puede
+filtrar por usuario, acción y fechas.
+
+- Las contraseñas nunca se guardan; solo consta que se establecieron o cambiaron.
+- Desde la aplicación los registros no se pueden modificar ni borrar. Quien tenga acceso directo a
+  la base de datos sí podría: hay que restringir ese acceso y respaldarla.
+- Para auditar un modelo nuevo, añadirlo en `auditoria/apps.py`. Las operaciones masivas
+  (`update`, `bulk_create`) no quedan registradas y no deben usarse sobre modelos auditados.
 
 ## Estructura institucional
 
