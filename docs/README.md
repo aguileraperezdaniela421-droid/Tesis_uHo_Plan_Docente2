@@ -57,6 +57,8 @@ plantillas de `templates/crud/`.
 
 - Una persona puede tener varios roles.
 - Solo un Superadmin modifica las cuentas de administradores y superadministradores.
+- **Segregación de funciones:** un administrador no puede cambiar sus propios roles, su jefatura
+  ni su perfil docente. Lo hace un Superadmin.
 - Las cuentas no se borran: se desactivan.
 - Toda consulta por ámbito debe usar `cuentas.permisos.departamentos_visibles`.
 

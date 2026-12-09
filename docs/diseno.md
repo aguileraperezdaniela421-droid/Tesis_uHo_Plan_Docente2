@@ -80,6 +80,9 @@ jefatura vigente), Directivo autorizado, Administrador institucional y Superadmi
 tiene contraseña mínima de 12 caracteres, sesión de 15 minutos y confirmación de contraseña para
 cambiar roles.
 
+**Segregación de funciones:** un administrador no puede alterar su propio acceso, y nadie podrá
+aprobar ni evaluar su propio plan (se aplica en los módulos de aprobación y evaluación).
+
 ## 5. Autenticación y AGA
 
 Modelo de usuario propio desde la primera migración, con un campo opcional para el identificador
