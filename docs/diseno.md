@@ -74,6 +74,8 @@ AGA. Un backend de autenticación delega en un proveedor de identidad configurab
 entorno: hoy `local`, en el futuro `aga`. Roles y ámbitos se asignan siempre dentro del sistema.
 Los pasos para activar AGA se documentan en `docs/integracion_aga.md`.
 
+Las cuentas locales las crea **solo el administrador**; no hay auto-registro.
+
 El RF-01 quedará **preparado, no operativo**, hasta que la universidad entregue el acceso.
 
 ## 6. API (RF-33)
@@ -133,7 +135,6 @@ Cada módulo incluye sus pruebas.
 | Tema | Se necesita antes del módulo |
 |---|---|
 | Mockup de referencia | 1 |
-| Creación de cuentas locales: solo administrador o registro con aprobación | 2 |
 | Qué exige la "seguridad reforzada" del Superadmin | 4 |
 | Quién aprueba el plan del jefe de departamento | 8 |
 | Plantilla institucional XLSX | 9 |

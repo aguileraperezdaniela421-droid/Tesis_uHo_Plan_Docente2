@@ -5,7 +5,7 @@
 Aplicación Django con plantillas (MVT). Está pensada para una intranet **sin acceso a internet**:
 Bootstrap y el logo se sirven desde `static/`; no se usa ningún CDN.
 
-Estado actual: base del proyecto e interfaz común. Los módulos funcionales se agregan según el
+Estado actual: base del proyecto, interfaz común y autenticación. Los módulos funcionales se agregan según el
 orden descrito en [diseno.md](diseno.md).
 
 | Carpeta | Contenido |
@@ -28,6 +28,18 @@ Cada cambio visual se hace en un solo archivo.
 | `partials/botones.html` | `{% include "partials/botones.html" with tipo="guardar" only %}` |
 
 Tipos de botón: `guardar` (verde), `primario` (azul) y `secundario` (borde azul).
+
+## Acceso y seguridad
+
+- Todas las páginas exigen iniciar sesión.
+- **No hay auto-registro.** El administrador crea las cuentas desde *Crear cuenta*; la persona
+  debe cambiar la contraseña la primera vez que entra.
+- La primera cuenta de administración se crea con `python manage.py createsuperuser`.
+- Tras 5 intentos fallidos desde un mismo equipo, ese usuario queda bloqueado 15 minutos. El
+  conteo se guarda en memoria: se reinicia al reiniciar el servidor y supone un solo proceso.
+- La sesión caduca tras 30 minutos de inactividad o al cerrar el navegador.
+- Los valores anteriores se ajustan en `.env`.
+- Para la autenticación institucional, ver [integracion_aga.md](integracion_aga.md).
 
 ## Instalación para desarrollo
 
@@ -52,8 +64,7 @@ Pruebas: `python manage.py test`.
 
 ## Producción en la intranet
 
-> Este procedimiento es inicial. Falta probarlo con PostgreSQL en el servidor definitivo y
-> añadir la configuración de HTTPS.
+> Este procedimiento es inicial. Falta probarlo con PostgreSQL y HTTPS en el servidor definitivo.
 
 ### 1. Preparar las dependencias sin internet
 
@@ -93,3 +104,14 @@ python manage.py collectstatic --noinput
 python manage.py createsuperuser
 waitress-serve --listen=0.0.0.0:8000 config.wsgi:application
 ```
+
+### 5. HTTPS
+
+`waitress` no cifra las conexiones. Colocar delante un servidor web (nginx o IIS) con el
+certificado, definir `DJANGO_HTTPS=True` y arrancar así, para que se respeten sus cabeceras:
+
+```bash
+waitress-serve --listen=127.0.0.1:8000 --trusted-proxy=127.0.0.1 --trusted-proxy-headers="x-forwarded-for x-forwarded-proto" --clear-untrusted-proxy-headers config.wsgi:application
+```
+
+El servidor web debe enviar `X-Forwarded-For` y `X-Forwarded-Proto`.
