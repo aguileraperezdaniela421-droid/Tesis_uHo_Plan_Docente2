@@ -1,9 +1,10 @@
 from django.contrib import messages
 from django.contrib.auth import views as auth_views
-from django.contrib.auth.mixins import UserPassesTestMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.urls import reverse_lazy
 from django.views.generic import CreateView
+
+from core.mixins import SoloAdministradorMixin
 
 from .forms import AccesoForm, CrearCuentaForm
 
@@ -25,12 +26,8 @@ class CambiarClaveView(auth_views.PasswordChangeView):
         return respuesta
 
 
-class CrearCuentaView(UserPassesTestMixin, SuccessMessageMixin, CreateView):
+class CrearCuentaView(SoloAdministradorMixin, SuccessMessageMixin, CreateView):
     form_class = CrearCuentaForm
     template_name = 'cuentas/crear_cuenta.html'
     success_url = reverse_lazy('cuentas:crear')
     success_message = 'Cuenta «%(username)s» creada.'
-
-    def test_func(self):
-        # El rol de administrador institucional se incorpora en el módulo de usuarios y roles.
-        return self.request.user.is_superuser

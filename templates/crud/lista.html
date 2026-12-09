@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 titulo-uho mb-0">{{ titulo }}</h1>
+    {% include "partials/botones.html" with tipo="guardar" url=url_crear texto="Añadir" only %}
+  </div>
+  <div class="card tarjeta-uho">
+    <div class="table-responsive">
+      <table class="table table-uho table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            {% for encabezado in encabezados %}<th scope="col">{{ encabezado }}</th>{% endfor %}
+            <th scope="col" class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for fila in filas %}
+            <tr>
+              {% for celda in fila.celdas %}<td>{{ celda }}</td>{% endfor %}
+              <td class="text-end text-nowrap">
+                <a class="btn btn-sm btn-outline-uho" href="{{ fila.editar }}">Editar</a>
+                {% if fila.borrar %}<a class="btn btn-sm btn-outline-danger" href="{{ fila.borrar }}">Borrar</a>{% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="{{ encabezados|length|add:1 }}" class="text-center text-secondary py-4">Aún no hay registros.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "partials/paginacion.html" %}
+{% endblock %}

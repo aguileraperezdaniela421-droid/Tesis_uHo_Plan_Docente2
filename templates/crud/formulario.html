@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <div class="card tarjeta-uho"><div class="card-body p-4">
+        <h1 class="h4 titulo-uho mb-3">{% if object %}Editar{% else %}Añadir{% endif %}: {{ titulo }}</h1>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% include "partials/form_errors.html" %}
+          {% for field in form %}{% include "partials/form_field.html" %}{% endfor %}
+          <div class="d-flex gap-2">
+            {% include "partials/botones.html" with tipo="guardar" only %}
+            {% include "partials/botones.html" with tipo="secundario" url=url_lista texto="Cancelar" only %}
+          </div>
+        </form>
+      </div></div>
+    </div>
+  </div>
+{% endblock %}
