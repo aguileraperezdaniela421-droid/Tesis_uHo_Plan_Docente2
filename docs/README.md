@@ -5,14 +5,15 @@
 Aplicación Django con plantillas (MVT). Está pensada para una intranet **sin acceso a internet**:
 Bootstrap y el logo se sirven desde `static/`; no se usa ningún CDN.
 
-Estado actual: base del proyecto, interfaz común y autenticación. Los módulos funcionales se agregan según el
+Estado actual: base del proyecto, interfaz común, autenticación y estructura institucional. Los módulos funcionales se agregan según el
 orden descrito en [diseno.md](diseno.md).
 
 | Carpeta | Contenido |
 |---|---|
 | `config/` | Configuración del proyecto |
 | `core/` | Página de inicio y utilidades comunes |
-| `cuentas/` | Usuarios |
+| `cuentas/` | Usuarios y acceso |
+| `estructura/` | Sedes, facultades y centros, departamentos y jefaturas |
 | `templates/` | `base.html` y componentes reutilizables en `partials/` |
 | `static/` | Estilos (`css/uho.css`), logo y Bootstrap |
 
@@ -27,7 +28,10 @@ Cada cambio visual se hace en un solo archivo.
 | `partials/form_field.html` | `{% include "partials/form_field.html" with field=form.nombre %}` |
 | `partials/botones.html` | `{% include "partials/botones.html" with tipo="guardar" only %}` |
 
-Tipos de botón: `guardar` (verde), `primario` (azul) y `secundario` (borde azul).
+Tipos de botón: `guardar` (verde), `primario` (azul), `secundario` (borde azul) y `peligro` (rojo).
+
+Los mantenimientos (listar, crear, editar y borrar) heredan de `core/crud.py` y comparten las
+plantillas de `templates/crud/`.
 
 ## Acceso y seguridad
 
@@ -40,6 +44,16 @@ Tipos de botón: `guardar` (verde), `primario` (azul) y `secundario` (borde azul
 - La sesión caduca tras 30 minutos de inactividad o al cerrar el navegador.
 - Los valores anteriores se ajustan en `.env`.
 - Para la autenticación institucional, ver [integracion_aga.md](integracion_aga.md).
+
+## Estructura institucional
+
+Menú *Estructura* (solo administración). Jerarquía: **Sede → Facultad o centro → Departamento**.
+
+- Una unidad con dependencias no se puede borrar; se marca como inactiva.
+- Cada departamento tiene **un solo jefe a la vez**, con fecha de inicio y, opcionalmente, de fin
+  (ambas incluidas). El sistema rechaza períodos que se solapen.
+- Para cambiar de jefe: poner fecha final a la jefatura actual y crear la nueva.
+- Una jefatura ya iniciada no se borra, porque es historial.
 
 ## Instalación para desarrollo
 

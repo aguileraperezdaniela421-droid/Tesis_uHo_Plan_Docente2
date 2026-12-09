@@ -67,6 +67,12 @@ Dependencias previstas: `openpyxl` (Excel), `reportlab` (PDF), `psycopg` (Postgr
   tareas extraordinarias exigen justificación y no cambian el plan.
 - **Auditoría:** autor, fecha, operación y cambio.
 
+### Estructura institucional
+
+Jerarquía **Sede → Facultad → Departamento**. Los centros (RF-06) se registran en el nivel de
+facultad, distinguidos por un campo de tipo. Cada departamento tiene un solo jefe a la vez, con un
+período de vigencia.
+
 ## 5. Autenticación y AGA
 
 Modelo de usuario propio desde la primera migración, con un campo opcional para el identificador
