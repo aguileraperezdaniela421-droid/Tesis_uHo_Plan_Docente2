@@ -73,6 +73,9 @@ Jerarquía **Sede → Facultad → Departamento**. Los centros (RF-06) se regist
 facultad, distinguidos por un campo de tipo. Cada departamento tiene un solo jefe a la vez, con un
 período de vigencia.
 
+Cada facultad tiene también un responsable con vigencia (sección 8 de la ficha), que aprueba y
+evalúa los planes de los jefes de departamento de su facultad.
+
 ### Roles
 
 Profesor (perfil docente: departamento, categoría y estado), Jefe de departamento (derivado de la
@@ -158,7 +161,7 @@ Cada módulo incluye sus pruebas.
 | Tema | Se necesita antes del módulo |
 |---|---|
 | Mockup de referencia | 1 |
-| Quién aprueba el plan del jefe de departamento | 8 |
+| Quién aprueba el plan del responsable de facultad | 8 |
 | Plantilla institucional XLSX | 9 |
 | Escala de evaluación | 13 |
 | Servidor de correo de la intranet | 14 |

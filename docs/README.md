@@ -52,6 +52,7 @@ plantillas de `templates/crud/`.
 | Rol | Cómo se obtiene | Qué permite |
 |---|---|---|
 | Profesor | Perfil docente activo | Su propio plan |
+| Responsable de facultad | Nombramiento vigente | Aprobar y evaluar los planes de los jefes de departamento de su facultad |
 | Jefe de departamento | Jefatura vigente | Planes de su departamento |
 | Directivo autorizado | Asignación con una sede, facultad o departamento | Consultar su ámbito |
 | Administrador institucional | Asignación hecha por un Superadmin | Estructura, usuarios y ámbitos; no consulta planes |
@@ -104,6 +105,7 @@ Menú *Estructura* (solo administración). Jerarquía: **Sede → Facultad o cen
 - Una unidad con dependencias no se puede borrar; se marca como inactiva.
 - Cada departamento tiene **un solo jefe a la vez**, con fecha de inicio y, opcionalmente, de fin
   (ambas incluidas). El sistema rechaza períodos que se solapen.
+- Cada facultad o centro tiene **un responsable a la vez**, con las mismas reglas de vigencia.
 - Para cambiar de jefe: poner fecha final a la jefatura actual y crear la nueva.
 - Una jefatura ya iniciada no se borra, porque es historial.
 
