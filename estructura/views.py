@@ -5,8 +5,8 @@ from core.vigencia import estado_vigencia
 from cuentas import permisos
 from cuentas.mixins import ConfirmarClaveMixin
 
-from .forms import JefaturaForm
-from .models import Departamento, Facultad, Jefatura, Sede
+from .forms import JefaturaForm, ResponsableFacultadForm
+from .models import Departamento, Facultad, Jefatura, ResponsableFacultad, Sede
 
 
 def estado(unidad):
@@ -47,6 +47,7 @@ class FacultadLista(FacultadBase, crud.ListaView):
         ('Nombre', lambda f: f.nombre),
         ('Tipo', lambda f: f.get_tipo_display()),
         ('Sede', lambda f: f.sede),
+        ('Responsable vigente', lambda f: _nombre(f.responsable_en())),
         ('Estado', estado),
     )
 
@@ -98,55 +99,99 @@ class DepartamentoBorrar(DepartamentoBase, crud.BorrarView):
 
 class JefaturaBase:
     model = Jefatura
+    formulario_cargo = JefaturaForm
     titulo = 'Jefaturas'
     ruta = 'estructura:jefaturas'
 
 
-class JefaturaFormularioMixin:
-    form_class = JefaturaForm
+class CargoListaMixin:
+    def puede_editar(self, cargo):
+        return permisos.puede_cambiar_acceso(self.request.user, cargo.usuario)
+
+    def puede_borrar(self, cargo):
+        return cargo.desde >= timezone.localdate() and self.puede_editar(cargo)
+
+
+class CargoBorrarMixin:
+    def get_queryset(self):
+        # Lo ya iniciado es historial: se cierra con la fecha final, no se borra.
+        return self.model.objects.filter(desde__gte=timezone.localdate())
+
+
+class CargoFormularioMixin:
+    # No se usa "form_class" en la base: la vista de borrado tiene su propio formulario.
+    def get_form_class(self):
+        return self.formulario_cargo
 
     def get_form_kwargs(self):
         return {**super().get_form_kwargs(), 'actor': self.request.user}
 
 
-class JefaturaAjenaMixin:
-    """La jefatura propia no se modifica ni se borra (salvo el Superadmin)."""
+class CargoAjenoMixin:
+    """El nombramiento propio no se modifica ni se borra (salvo el Superadmin)."""
 
     def test_func(self):
         if not super().test_func():
             return False
-        jefatura = self.get_object()
-        return permisos.puede_cambiar_acceso(self.request.user, jefatura.usuario)
+        return permisos.puede_cambiar_acceso(self.request.user, self.get_object().usuario)
 
 
-class JefaturaLista(JefaturaBase, crud.ListaView):
+class JefaturaLista(JefaturaBase, CargoListaMixin, crud.ListaView):
     queryset = Jefatura.objects.select_related('departamento', 'usuario')
     columnas = (
         ('Departamento', lambda j: j.departamento),
-        ('Jefe', lambda j: j.nombre_jefe),
+        ('Jefe', lambda j: j.nombre_titular),
         ('Desde', lambda j: j.desde),
         ('Hasta', lambda j: j.hasta or 'Sin fecha final'),
         ('Estado', estado_vigencia),
     )
 
-    def puede_editar(self, jefatura):
-        return permisos.puede_cambiar_acceso(self.request.user, jefatura.usuario)
 
-    def puede_borrar(self, jefatura):
-        return jefatura.desde >= timezone.localdate() and self.puede_editar(jefatura)
-
-
-class JefaturaCrear(ConfirmarClaveMixin, JefaturaBase, JefaturaFormularioMixin, crud.CrearView):
+class JefaturaCrear(ConfirmarClaveMixin, JefaturaBase, CargoFormularioMixin, crud.CrearView):
     pass
 
 
 class JefaturaEditar(
-    ConfirmarClaveMixin, JefaturaBase, JefaturaFormularioMixin, JefaturaAjenaMixin, crud.EditarView
+    ConfirmarClaveMixin, JefaturaBase, CargoFormularioMixin, CargoAjenoMixin, crud.EditarView
 ):
     pass
 
 
-class JefaturaBorrar(ConfirmarClaveMixin, JefaturaBase, JefaturaAjenaMixin, crud.BorrarView):
-    def get_queryset(self):
-        # Lo ya iniciado es historial: se cierra con la fecha final, no se borra.
-        return Jefatura.objects.filter(desde__gte=timezone.localdate())
+class JefaturaBorrar(
+    ConfirmarClaveMixin, JefaturaBase, CargoAjenoMixin, CargoBorrarMixin, crud.BorrarView
+):
+    pass
+
+
+class ResponsableBase:
+    model = ResponsableFacultad
+    formulario_cargo = ResponsableFacultadForm
+    titulo = 'Responsables de facultad'
+    ruta = 'estructura:responsables'
+
+
+class ResponsableLista(ResponsableBase, CargoListaMixin, crud.ListaView):
+    queryset = ResponsableFacultad.objects.select_related('facultad', 'usuario')
+    columnas = (
+        ('Facultad o centro', lambda r: r.facultad),
+        ('Responsable', lambda r: r.nombre_titular),
+        ('Desde', lambda r: r.desde),
+        ('Hasta', lambda r: r.hasta or 'Sin fecha final'),
+        ('Estado', estado_vigencia),
+    )
+
+
+class ResponsableCrear(ConfirmarClaveMixin, ResponsableBase, CargoFormularioMixin, crud.CrearView):
+    pass
+
+
+class ResponsableEditar(
+    ConfirmarClaveMixin, ResponsableBase, CargoFormularioMixin, CargoAjenoMixin, crud.EditarView
+):
+    pass
+
+
+class ResponsableBorrar(
+    ConfirmarClaveMixin, ResponsableBase, CargoAjenoMixin, CargoBorrarMixin, crud.BorrarView
+):
+    pass

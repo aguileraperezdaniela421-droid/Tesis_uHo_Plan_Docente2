@@ -6,9 +6,10 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from cuentas import permisos
 from cuentas.models import AsignacionRol, Usuario
 
-from .models import Departamento, Facultad, Jefatura, Sede
+from .models import Departamento, Facultad, Jefatura, ResponsableFacultad, Sede
 
 
 class Base(TestCase):
@@ -175,3 +176,49 @@ class VistasTests(Base):
         self.client.post(reverse('estructura:jefaturas_borrar', args=[jefatura.pk]))
 
         self.assertFalse(Jefatura.objects.filter(pk=jefatura.pk).exists())
+
+
+class ResponsableFacultadTests(Base):
+    def nombrar(self, usuario, desde, hasta=None):
+        cargo = ResponsableFacultad(
+            facultad=self.facultad, usuario=usuario, desde=desde, hasta=hasta
+        )
+        cargo.full_clean()
+        cargo.save()
+        return cargo
+
+    def test_depende_de_la_vigencia(self):
+        self.nombrar(self.ana, date(2026, 1, 1), date(2026, 12, 31))
+
+        self.assertEqual(self.facultad.responsable_en(date(2026, 6, 1)), self.ana)
+        self.assertIsNone(self.facultad.responsable_en(date(2027, 1, 1)))
+
+    def test_uno_a_la_vez(self):
+        self.nombrar(self.ana, date(2026, 1, 1))
+
+        with self.assertRaisesMessage(ValidationError, 'Ana Pérez'):
+            self.nombrar(self.luis, date(2027, 1, 1))
+
+    def test_aparece_como_rol_sin_abrir_toda_la_facultad(self):
+        self.nombrar(self.ana, timezone.localdate())
+
+        self.assertIn('Responsable de facultad', permisos.roles_de(self.ana))
+        self.assertEqual(list(permisos.departamentos_visibles(self.ana)), [])
+
+    def test_el_administrador_no_se_nombra_a_si_mismo(self):
+        self.client.force_login(self.admin)
+        url = reverse('estructura:responsables_crear')
+        datos = {'facultad': self.facultad.pk, 'desde': timezone.localdate().isoformat()}
+
+        self.client.post(url, {**datos, 'usuario': self.admin.pk})
+        self.assertFalse(ResponsableFacultad.objects.exists())
+
+        self.client.post(url, {**datos, 'usuario': self.ana.pk})
+        self.assertEqual(self.facultad.responsable_en(), self.ana)
+
+    def test_solo_el_administrador_y_las_pantallas_cargan(self):
+        self.client.force_login(self.ana)
+        self.assertEqual(self.client.get(reverse('estructura:responsables')).status_code, 403)
+
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(reverse('estructura:responsables')).status_code, 200)

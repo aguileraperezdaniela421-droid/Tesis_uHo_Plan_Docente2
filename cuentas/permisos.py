@@ -70,6 +70,7 @@ def roles_de(usuario):
         ('Superadmin', usuario.is_superuser),
         (Rol.ADMINISTRADOR.label, Rol.ADMINISTRADOR in asignados),
         (Rol.DIRECTIVO.label, Rol.DIRECTIVO in asignados),
+        ('Responsable de facultad', usuario.facultades_a_cargo.vigentes().exists()),
         ('Jefe de departamento', Jefatura.objects.vigentes().filter(usuario=usuario).exists()),
         ('Profesor', perfil is not None and perfil.activo),
     ]
