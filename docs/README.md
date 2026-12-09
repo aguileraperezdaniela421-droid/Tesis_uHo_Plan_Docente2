@@ -5,7 +5,7 @@
 Aplicación Django con plantillas (MVT). Está pensada para una intranet **sin acceso a internet**:
 Bootstrap y el logo se sirven desde `static/`; no se usa ningún CDN.
 
-Estado actual: base del proyecto, interfaz común, autenticación, estructura institucional, usuarios, roles, auditoría, catálogos y períodos. Los módulos funcionales se agregan según el
+Estado actual: base del proyecto, interfaz común, autenticación, estructura institucional, usuarios, roles, auditoría, catálogos, períodos y planes docentes. Los módulos funcionales se agregan según el
 orden descrito en [diseno.md](diseno.md).
 
 | Carpeta | Contenido |
@@ -16,6 +16,7 @@ orden descrito en [diseno.md](diseno.md).
 | `estructura/` | Sedes, facultades y centros, departamentos y jefaturas |
 | `auditoria/` | Registro de cambios y accesos |
 | `catalogos/` | Cursos académicos, semestres, catálogos, plantillas y configuración |
+| `planes/` | Planes anuales y sus actividades |
 | `templates/` | `base.html` y componentes reutilizables en `partials/` |
 | `static/` | Estilos (`css/uho.css`), logo y Bootstrap |
 
@@ -83,6 +84,22 @@ filtrar por usuario, acción y fechas.
   la base de datos sí podría: hay que restringir ese acceso y respaldarla.
 - Para auditar un modelo nuevo, añadirlo en `auditoria/apps.py`. Las operaciones masivas
   (`update`, `bulk_create`) no quedan registradas y no deben usarse sobre modelos auditados.
+
+## Planes docentes
+
+Menú *Mis planes*, para quien tenga un perfil docente activo.
+
+- **Un plan por profesor y curso**, ligado al departamento que tenía al crearlo.
+- Se crea como **borrador**, con las actividades de la plantilla de su categoría.
+- Cada actividad: dimensión, tipo, descripción, objetivo, resultado previsto, indicador, meta,
+  horas previstas y fecha límite (dentro del curso). Las que vienen de una plantilla aparecen
+  como *Por completar* hasta indicar el resultado previsto.
+- **Copiar del curso anterior:** se eligen las actividades; no se duplican las ya presentes.
+- Solo el autor edita su plan, y solo en estado borrador o devuelto.
+- Nadie más ve un borrador. Una vez enviado, lo consultan quienes tengan ese departamento en su
+  ámbito y, si es de un jefe de departamento, el responsable de la facultad.
+
+El envío a revisión y la aprobación llegan en el siguiente módulo.
 
 ## Catálogos y períodos
 
