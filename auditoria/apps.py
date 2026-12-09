@@ -17,4 +17,12 @@ class AuditoriaConfig(AppConfig):
             'estructura.Facultad',
             'estructura.Departamento',
             'estructura.Jefatura',
+            'catalogos.CursoAcademico',
+            'catalogos.Semestre',
+            'catalogos.Dimension',
+            'catalogos.TipoActividad',
+            'catalogos.Indicador',
+            'catalogos.Plantilla',
+            'catalogos.ActividadPlantilla',
+            'catalogos.Configuracion',
         )

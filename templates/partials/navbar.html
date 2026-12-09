@@ -1,5 +1,5 @@
 {% load static %}
-<nav class="navbar navbar-expand-lg navbar-uho" data-bs-theme="dark">
+<nav class="navbar navbar-expand-xl navbar-uho" data-bs-theme="dark">
   <div class="container">
     <a class="navbar-brand d-flex align-items-center gap-3" href="{% url 'core:inicio' %}">
       <span class="logo-uho"><img src="{% static 'img/logo-uho.png' %}" alt="Universidad de Holguín"></span>
@@ -10,7 +10,7 @@
         <span class="navbar-toggler-icon"></span>
       </button>
       <div class="collapse navbar-collapse" id="menu-principal">
-        <ul class="navbar-nav me-auto ms-lg-3">
+        <ul class="navbar-nav me-auto ms-xl-3">
           <li class="nav-item">
             <a class="nav-link{% if request.resolver_match.view_name == 'core:inicio' %} active{% endif %}" href="{% url 'core:inicio' %}">Inicio</a>
           </li>
@@ -24,6 +24,22 @@
                 <li><a class="dropdown-item" href="{% url 'estructura:jefaturas' %}">Jefaturas</a></li>
               </ul>
             </li>
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle{% if request.resolver_match.app_name == 'catalogos' %} active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Catálogos</a>
+              <ul class="dropdown-menu">
+                <li><a class="dropdown-item" href="{% url 'catalogos:cursos' %}">Cursos académicos</a></li>
+                <li><a class="dropdown-item" href="{% url 'catalogos:semestres' %}">Semestres y plazos</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="{% url 'catalogos:dimensiones' %}">Dimensiones</a></li>
+                <li><a class="dropdown-item" href="{% url 'catalogos:tipos' %}">Tipos de actividad</a></li>
+                <li><a class="dropdown-item" href="{% url 'catalogos:indicadores' %}">Indicadores</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="{% url 'catalogos:plantillas' %}">Plantillas</a></li>
+                <li><a class="dropdown-item" href="{% url 'catalogos:actividades' %}">Actividades de plantilla</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="{% url 'catalogos:configuracion' %}">Configuración general</a></li>
+              </ul>
+            </li>
             <li class="nav-item">
               <a class="nav-link{% if request.resolver_match.view_name == 'cuentas:usuarios' %} active{% endif %}" href="{% url 'cuentas:usuarios' %}">Usuarios</a>
             </li>
@@ -34,8 +50,8 @@
             </li>
           {% endif %}
         </ul>
-        <ul class="navbar-nav align-items-lg-center">
-          <li class="nav-item"><span class="navbar-text me-lg-3">{{ user.get_full_name|default:user.get_username }}</span></li>
+        <ul class="navbar-nav align-items-xl-center">
+          <li class="nav-item"><span class="navbar-text me-xl-3">{{ user.get_full_name|default:user.get_username }}</span></li>
           {% if user.has_usable_password %}
             <li class="nav-item"><a class="nav-link" href="{% url 'cuentas:cambiar_clave' %}">Cambiar contraseña</a></li>
           {% endif %}

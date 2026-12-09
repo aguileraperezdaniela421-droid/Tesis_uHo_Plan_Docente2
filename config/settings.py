@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     'cuentas',
     'estructura',
     'auditoria',
+    'catalogos',
 ]
 
 MIDDLEWARE = [
