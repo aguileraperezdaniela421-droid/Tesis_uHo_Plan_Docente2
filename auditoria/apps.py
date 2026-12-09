@@ -1,0 +1,20 @@
+from django.apps import AppConfig
+
+
+class AuditoriaConfig(AppConfig):
+    name = 'auditoria'
+    verbose_name = 'Auditoría'
+
+    def ready(self):
+        from . import signals
+
+        # Modelos auditados. Cada módulo nuevo añade los suyos aquí.
+        signals.auditar(
+            'cuentas.Usuario',
+            'cuentas.PerfilDocente',
+            'cuentas.AsignacionRol',
+            'estructura.Sede',
+            'estructura.Facultad',
+            'estructura.Departamento',
+            'estructura.Jefatura',
+        )

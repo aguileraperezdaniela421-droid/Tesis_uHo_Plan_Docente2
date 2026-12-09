@@ -28,6 +28,11 @@
               <a class="nav-link{% if request.resolver_match.view_name == 'cuentas:usuarios' %} active{% endif %}" href="{% url 'cuentas:usuarios' %}">Usuarios</a>
             </li>
           {% endif %}
+          {% if user.is_superuser %}
+            <li class="nav-item">
+              <a class="nav-link{% if request.resolver_match.app_name == 'auditoria' %} active{% endif %}" href="{% url 'auditoria:lista' %}">Auditoría</a>
+            </li>
+          {% endif %}
         </ul>
         <ul class="navbar-nav align-items-lg-center">
           <li class="nav-item"><span class="navbar-text me-lg-3">{{ user.get_full_name|default:user.get_username }}</span></li>

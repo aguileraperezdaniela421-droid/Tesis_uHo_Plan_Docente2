@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     'core',
     'cuentas',
     'estructura',
+    'auditoria',
 ]
 
 MIDDLEWARE = [
@@ -41,6 +42,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'auditoria.contexto.AuditoriaMiddleware',
     'cuentas.middleware.InactividadSuperadminMiddleware',
     # Todas las vistas exigen sesión salvo las marcadas como públicas.
     'django.contrib.auth.middleware.LoginRequiredMiddleware',

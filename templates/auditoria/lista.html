@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block titulo %}Auditoría{% endblock %}
+
+{% block contenido %}
+  <h1 class="h3 titulo-uho mb-3">Auditoría</h1>
+
+  <form method="get" class="card tarjeta-uho mb-3"><div class="card-body pb-0">
+    <div class="row g-3 align-items-start">
+      {% for field in filtro %}<div class="col-sm-6 col-lg">{% include "partials/form_field.html" %}</div>{% endfor %}
+      <div class="col-lg-auto mb-3 align-self-end">{% include "partials/botones.html" with tipo="primario" texto="Filtrar" only %}</div>
+    </div>
+  </div></form>
+
+  <div class="card tarjeta-uho">
+    <div class="table-responsive">
+      <table class="table table-uho table-sm align-middle mb-0">
+        <thead><tr><th>Fecha</th><th>Usuario</th><th>IP</th><th>Acción</th><th>Registro</th><th>Cambios</th></tr></thead>
+        <tbody>
+          {% for registro in object_list %}
+            <tr>
+              <td class="text-nowrap">{{ registro.fecha|date:"d/m/Y H:i:s" }}</td>
+              <td>{{ registro.nombre_usuario|default:"—" }}</td>
+              <td>{{ registro.ip|default:"—" }}</td>
+              <td>{{ registro.get_accion_display }}</td>
+              <td>{{ registro.objeto|default:"—" }}{% if registro.modelo %}<div class="small text-secondary">{{ registro.modelo }}</div>{% endif %}</td>
+              <td class="small">
+                {% for campo, valor in registro.cambios.items %}
+                  <div><strong>{{ campo }}:</strong>
+                    {% if campo == "contraseña" %}{{ valor }}{% else %}{{ valor.0|default_if_none:"—" }} → {{ valor.1|default_if_none:"—" }}{% endif %}
+                  </div>
+                {% empty %}—{% endfor %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-center text-secondary py-4">No hay registros.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "partials/paginacion.html" %}
+{% endblock %}
