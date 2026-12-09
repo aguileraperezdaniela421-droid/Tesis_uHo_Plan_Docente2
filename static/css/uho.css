@@ -1,0 +1,70 @@
+/* Identidad UHo sobre Bootstrap 5. Los colores institucionales se definen solo aquí. */
+:root {
+  --uho-azul: #222e58;
+  --uho-azul-oscuro: #18213f;
+  --uho-verde: #93ba21;
+  --uho-verde-oscuro: #82a51d;
+  --bs-primary: #222e58;
+  --bs-primary-rgb: 34, 46, 88;
+  --bs-link-color: #222e58;
+  --bs-link-color-rgb: 34, 46, 88;
+  --bs-link-hover-color: #18213f;
+  --bs-link-hover-color-rgb: 24, 33, 63;
+}
+
+body { background-color: #f4f5f8; }
+
+.navbar-uho { background-color: var(--uho-azul); border-bottom: 4px solid var(--uho-verde); }
+.logo-uho { background: #fff; border-radius: .375rem; padding: 0 .25rem; display: inline-flex; }
+.logo-uho img { height: 3.5rem; width: auto; }
+
+.titulo-uho { color: var(--uho-azul); }
+.tarjeta-uho { border: 0; border-top: 3px solid var(--uho-verde); box-shadow: 0 1px 3px rgba(34, 46, 88, .12); }
+
+.btn-primary {
+  --bs-btn-bg: var(--uho-azul);
+  --bs-btn-border-color: var(--uho-azul);
+  --bs-btn-hover-bg: var(--uho-azul-oscuro);
+  --bs-btn-hover-border-color: var(--uho-azul-oscuro);
+  --bs-btn-active-bg: var(--uho-azul-oscuro);
+  --bs-btn-active-border-color: var(--uho-azul-oscuro);
+  --bs-btn-disabled-bg: var(--uho-azul);
+  --bs-btn-disabled-border-color: var(--uho-azul);
+}
+
+/* Texto azul sobre verde: con texto blanco no se lee bien. */
+.btn-uho {
+  --bs-btn-color: var(--uho-azul);
+  --bs-btn-bg: var(--uho-verde);
+  --bs-btn-border-color: var(--uho-verde);
+  --bs-btn-hover-color: var(--uho-azul);
+  --bs-btn-hover-bg: var(--uho-verde-oscuro);
+  --bs-btn-hover-border-color: var(--uho-verde-oscuro);
+  --bs-btn-active-color: var(--uho-azul);
+  --bs-btn-active-bg: var(--uho-verde-oscuro);
+  --bs-btn-active-border-color: var(--uho-verde-oscuro);
+  --bs-btn-disabled-color: var(--uho-azul);
+  --bs-btn-disabled-bg: var(--uho-verde);
+  --bs-btn-disabled-border-color: var(--uho-verde);
+  font-weight: 600;
+}
+
+.btn-outline-uho {
+  --bs-btn-color: var(--uho-azul);
+  --bs-btn-border-color: var(--uho-azul);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--uho-azul);
+  --bs-btn-hover-border-color: var(--uho-azul);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--uho-azul);
+  --bs-btn-active-border-color: var(--uho-azul);
+}
+
+.table-uho thead th { background-color: var(--uho-azul); color: #fff; }
+.badge-uho { background-color: var(--uho-verde); color: var(--uho-azul); }
+
+.form-control:focus, .form-select:focus, .form-check-input:focus, .btn:focus-visible {
+  border-color: var(--uho-azul);
+  box-shadow: 0 0 0 .25rem rgba(34, 46, 88, .25);
+}
+.form-check-input:checked { background-color: var(--uho-azul); border-color: var(--uho-azul); }

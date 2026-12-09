@@ -1,0 +1,27 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Inicio{% endblock %} · UHo PlanDocente</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/uho.css' %}">
+  {% block estilos %}{% endblock %}
+</head>
+<body class="d-flex flex-column min-vh-100">
+  {% include "partials/navbar.html" %}
+
+  <main class="container py-4 flex-grow-1">
+    {% include "partials/messages.html" %}
+    {% block contenido %}{% endblock %}
+  </main>
+
+  <footer class="py-3 text-center text-secondary small">
+    Universidad de Holguín · Dirección General de Informatización
+  </footer>
+
+  <script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,12 @@
+{% comment %}
+Botones estándar. Usar siempre con "only":
+  {% include "partials/botones.html" with tipo="guardar" only %}
+  {% include "partials/botones.html" with tipo="secundario" url=ruta texto="Volver" only %}
+tipo: guardar (verde, envía), primario (azul, envía), secundario (borde azul).
+Con "url" se dibuja un enlace; sin ella, un botón.
+{% endcomment %}
+{% if url %}
+  <a href="{{ url }}" class="btn {% if tipo == 'guardar' %}btn-uho{% elif tipo == 'secundario' %}btn-outline-uho{% else %}btn-primary{% endif %}">{{ texto|default:"Continuar" }}</a>
+{% else %}
+  <button type="{% if tipo == 'secundario' %}button{% else %}submit{% endif %}" class="btn {% if tipo == 'guardar' %}btn-uho{% elif tipo == 'secundario' %}btn-outline-uho{% else %}btn-primary{% endif %}">{% if texto %}{{ texto }}{% elif tipo == 'guardar' %}Guardar{% else %}Continuar{% endif %}</button>
+{% endif %}
