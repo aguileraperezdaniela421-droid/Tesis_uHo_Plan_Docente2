@@ -41,6 +41,9 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    # Todas las vistas exigen sesión salvo las marcadas como públicas.
+    'django.contrib.auth.middleware.LoginRequiredMiddleware',
+    'cuentas.middleware.CambioClaveObligatorioMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -88,6 +91,37 @@ else:
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 AUTH_USER_MODEL = 'cuentas.Usuario'
+
+# Autenticación: "local" hoy; "aga" cuando la universidad entregue el acceso.
+AUTH_MODE = os.environ.get('AUTH_MODE', 'local')
+if AUTH_MODE not in ('local', 'aga'):
+    raise ImproperlyConfigured('AUTH_MODE debe ser "local" o "aga".')
+AGA_CLIENT = os.environ.get('AGA_CLIENT') or 'cuentas.aga.ClienteNoConfigurado'
+
+AUTHENTICATION_BACKENDS = [
+    'cuentas.backends.BloqueoBackend',
+    *(['cuentas.backends.AGABackend'] if AUTH_MODE == 'aga' else []),
+    'django.contrib.auth.backends.ModelBackend',
+]
+
+LOGIN_URL = 'cuentas:entrar'
+LOGIN_REDIRECT_URL = 'core:inicio'
+LOGOUT_REDIRECT_URL = 'cuentas:entrar'
+LOGIN_MAX_INTENTOS = int(os.environ.get('LOGIN_MAX_INTENTOS', '5'))
+LOGIN_BLOQUEO_MINUTOS = int(os.environ.get('LOGIN_BLOQUEO_MINUTOS', '15'))
+
+# Sesiones: caducan por inactividad y al cerrar el navegador.
+SESSION_COOKIE_AGE = int(os.environ.get('SESION_MINUTOS', '30')) * 60
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+
+# Activar solo cuando el servidor publique el sistema por HTTPS.
+if os.environ.get('DJANGO_HTTPS', 'False').lower() == 'true':
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SEGUNDOS', '3600'))
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},

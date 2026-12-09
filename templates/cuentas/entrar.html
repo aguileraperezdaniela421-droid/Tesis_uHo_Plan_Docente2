@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block titulo %}Entrar{% endblock %}
+
+{% block contenido %}
+  <div class="row justify-content-center">
+    <div class="col-sm-9 col-md-6 col-lg-4">
+      <div class="card tarjeta-uho"><div class="card-body p-4">
+        <h1 class="h4 titulo-uho mb-3">Iniciar sesión</h1>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% include "partials/form_errors.html" %}
+          {% for field in form %}{% include "partials/form_field.html" %}{% endfor %}
+          <input type="hidden" name="next" value="{{ next }}">
+          <div class="d-grid">{% include "partials/botones.html" with tipo="primario" texto="Entrar" only %}</div>
+        </form>
+        <p class="small text-secondary mt-3 mb-0">Si no tiene cuenta, solicítela al administrador del sistema.</p>
+      </div></div>
+    </div>
+  </div>
+{% endblock %}

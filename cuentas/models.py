@@ -8,6 +8,7 @@ class Usuario(AbstractUser):
     aga_id = models.CharField(
         'identificador AGA', max_length=150, unique=True, null=True, blank=True
     )
+    debe_cambiar_clave = models.BooleanField('debe cambiar la contraseña', default=False)
 
     def save(self, *args, **kwargs):
         # Un texto vacío chocaría con la restricción de unicidad; se guarda como nulo.

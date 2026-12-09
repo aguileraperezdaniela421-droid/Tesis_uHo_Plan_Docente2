@@ -3,6 +3,7 @@ from pathlib import Path
 
 from django import forms
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.contrib.messages import constants
 from django.contrib.messages.storage.base import Message
 from django.template.loader import render_to_string
@@ -24,6 +25,8 @@ def campo(nombre, datos=None):
 
 class InicioTests(TestCase):
     def test_usa_la_plantilla_base_y_la_identidad_uho(self):
+        self.client.force_login(get_user_model().objects.create_user('profe'))
+
         respuesta = self.client.get(reverse('core:inicio'))
 
         self.assertTemplateUsed(respuesta, 'base.html')

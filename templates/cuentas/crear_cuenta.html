@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block titulo %}Crear cuenta{% endblock %}
+
+{% block contenido %}
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <div class="card tarjeta-uho"><div class="card-body p-4">
+        <h1 class="h4 titulo-uho mb-3">Crear cuenta local</h1>
+        <p class="text-secondary">La persona deberá cambiar la contraseña la primera vez que entre.</p>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% include "partials/form_errors.html" %}
+          {% for field in form %}{% include "partials/form_field.html" %}{% endfor %}
+          {% include "partials/botones.html" with tipo="guardar" texto="Crear cuenta" only %}
+        </form>
+      </div></div>
+    </div>
+  </div>
+{% endblock %}

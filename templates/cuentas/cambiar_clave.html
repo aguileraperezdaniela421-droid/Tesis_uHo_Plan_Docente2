@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block titulo %}Cambiar contraseña{% endblock %}
+
+{% block contenido %}
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <div class="card tarjeta-uho"><div class="card-body p-4">
+        <h1 class="h4 titulo-uho mb-3">Cambiar contraseña</h1>
+        {% if user.debe_cambiar_clave %}
+          <div class="alert alert-warning">Debe cambiar la contraseña inicial antes de continuar.</div>
+        {% endif %}
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% include "partials/form_errors.html" %}
+          {% for field in form %}{% include "partials/form_field.html" %}{% endfor %}
+          {% include "partials/botones.html" with tipo="guardar" only %}
+        </form>
+      </div></div>
+    </div>
+  </div>
+{% endblock %}
