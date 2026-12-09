@@ -4,6 +4,8 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 
+from core.inmutable import Inmutable
+
 
 class Plan(models.Model):
     class Estado(models.TextChoices):
@@ -11,8 +13,9 @@ class Plan(models.Model):
         REVISION = 'revision', 'En revisión'
         APROBADO = 'aprobado', 'Aprobado'
         DEVUELTO = 'devuelto', 'Devuelto'
+        CAMBIOS = 'cambios', 'En modificación'
 
-    EDITABLES = (Estado.BORRADOR, Estado.DEVUELTO)
+    EDITABLES = (Estado.BORRADOR, Estado.DEVUELTO, Estado.CAMBIOS)
 
     profesor = models.ForeignKey(settings.AUTH_USER_MODEL, models.PROTECT, related_name='planes')
     curso = models.ForeignKey(
@@ -24,6 +27,7 @@ class Plan(models.Model):
         'estructura.Departamento', models.PROTECT, related_name='planes'
     )
     estado = models.CharField('estado', max_length=10, choices=Estado, default=Estado.BORRADOR)
+    modificacion_solicitada = models.BooleanField('modificación solicitada', default=False)
     creado = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -97,3 +101,53 @@ class ActividadPlan(models.Model):
                 )
         if errores:
             raise ValidationError(errores)
+
+
+class VersionPlan(Inmutable):
+    """Copia fija del plan en el momento de aprobarlo."""
+
+    plan = models.ForeignKey(Plan, models.PROTECT, related_name='versiones')
+    numero = models.PositiveSmallIntegerField('versión')
+    aprobada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, models.PROTECT, related_name='+', verbose_name='aprobada por'
+    )
+    fecha = models.DateTimeField('fecha de aprobación', auto_now_add=True)
+    contenido = models.JSONField('contenido')
+
+    class Meta:
+        verbose_name = 'versión del plan'
+        verbose_name_plural = 'versiones del plan'
+        ordering = ['-numero']
+        constraints = [
+            models.UniqueConstraint(fields=['plan', 'numero'], name='version_unica_por_plan')
+        ]
+
+    def __str__(self):
+        return f'Versión {self.numero} del {self.plan}'
+
+
+class Decision(Inmutable):
+    """Cada paso del circuito: quién, cuándo y con qué observaciones."""
+
+    class Tipo(models.TextChoices):
+        ENVIO = 'envio', 'Enviado a revisión'
+        APROBACION = 'aprobacion', 'Aprobado'
+        DEVOLUCION = 'devolucion', 'Devuelto'
+        SOLICITUD = 'solicitud', 'Modificación solicitada'
+        AUTORIZACION = 'autorizacion', 'Modificación autorizada'
+        RECHAZO = 'rechazo', 'Modificación no autorizada'
+
+    plan = models.ForeignKey(Plan, models.PROTECT, related_name='decisiones')
+    tipo = models.CharField('paso', max_length=12, choices=Tipo)
+    autor = models.ForeignKey(settings.AUTH_USER_MODEL, models.PROTECT, related_name='+')
+    fecha = models.DateTimeField('fecha', auto_now_add=True)
+    observaciones = models.TextField('observaciones', blank=True)
+    version = models.ForeignKey(VersionPlan, models.PROTECT, null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'decisión'
+        verbose_name_plural = 'decisiones'
+        ordering = ['-fecha', '-pk']
+
+    def __str__(self):
+        return f'{self.get_tipo_display()}: {self.plan}'

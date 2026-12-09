@@ -1,0 +1,21 @@
+{% if decisiones %}
+  <h2 class="h5 titulo-uho mt-4">Historial</h2>
+  <div class="card tarjeta-uho">
+    <div class="table-responsive">
+      <table class="table table-uho table-sm align-middle mb-0">
+        <thead><tr><th>Fecha</th><th>Paso</th><th>Persona</th><th>Observaciones</th><th>Versión</th></tr></thead>
+        <tbody>
+          {% for decision in decisiones %}
+            <tr>
+              <td class="text-nowrap">{{ decision.fecha|date:"d/m/Y H:i" }}</td>
+              <td>{{ decision.get_tipo_display }}</td>
+              <td>{{ decision.autor.nombre_visible }}</td>
+              <td>{{ decision.observaciones|default:"—"|linebreaksbr }}</td>
+              <td>{% if decision.version %}<a href="{% url 'planes:version' decision.version.pk %}">Versión {{ decision.version.numero }}</a>{% else %}—{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}

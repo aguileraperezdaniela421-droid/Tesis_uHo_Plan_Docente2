@@ -1,18 +1,9 @@
 from django.conf import settings
 from django.db import models
 
-INALTERABLE = 'Los registros de auditoría no se modifican ni se borran.'
+from core.inmutable import Inmutable
 
-
-class RegistroQuerySet(models.QuerySet):
-    def update(self, **kwargs):
-        raise PermissionError(INALTERABLE)
-
-    def delete(self):
-        raise PermissionError(INALTERABLE)
-
-
-class RegistroAuditoria(models.Model):
+class RegistroAuditoria(Inmutable):
     class Accion(models.TextChoices):
         CREAR = 'crear', 'Creación'
         MODIFICAR = 'modificar', 'Modificación'
@@ -34,18 +25,8 @@ class RegistroAuditoria(models.Model):
     objeto = models.CharField('registro', max_length=200, blank=True)
     cambios = models.JSONField('cambios', default=dict, blank=True)
 
-    objects = RegistroQuerySet.as_manager()
-
     class Meta:
         ordering = ['-fecha', '-pk']
 
     def __str__(self):
         return f'{self.get_accion_display()} {self.objeto}'.strip()
-
-    def save(self, *args, **kwargs):
-        if not self._state.adding:
-            raise PermissionError(INALTERABLE)
-        super().save(*args, **kwargs)
-
-    def delete(self, *args, **kwargs):
-        raise PermissionError(INALTERABLE)

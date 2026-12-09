@@ -69,3 +69,9 @@ class CopiarForm(forms.Form):
         self.fields['actividades'].label_from_instance = (
             lambda a: f'{a.dimension}: {a.descripcion} ({a.horas_previstas} h)'
         )
+
+
+class ObservacionesForm(forms.Form):
+    observaciones = forms.CharField(
+        label='Observaciones', required=False, widget=forms.Textarea(attrs={'rows': 3})
+    )

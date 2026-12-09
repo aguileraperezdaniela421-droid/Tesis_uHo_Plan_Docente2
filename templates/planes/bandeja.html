@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block titulo %}Revisión{% endblock %}
+
+{% block contenido %}
+  <h1 class="h3 titulo-uho mb-3">Planes pendientes de mi decisión</h1>
+  <div class="card tarjeta-uho">
+    <div class="table-responsive">
+      <table class="table table-uho table-hover align-middle mb-0">
+        <thead><tr><th>Profesor</th><th>Departamento</th><th>Curso</th><th>Pendiente</th><th></th></tr></thead>
+        <tbody>
+          {% for plan in planes %}
+            <tr>
+              <td>{{ plan.profesor.nombre_visible }}</td>
+              <td>{{ plan.departamento }}</td>
+              <td>{{ plan.curso }}</td>
+              <td>{% if plan.modificacion_solicitada %}Autorizar modificación{% else %}Revisar plan{% endif %}</td>
+              <td class="text-end"><a class="btn btn-sm btn-outline-uho" href="{% url 'planes:detalle' plan.pk %}">Abrir</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-center text-secondary py-4">No tiene planes pendientes.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

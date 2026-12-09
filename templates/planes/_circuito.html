@@ -1,0 +1,50 @@
+{% if puede_editar %}
+  <div class="alert {% if impedimento %}alert-warning{% else %}alert-info{% endif %} d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span>{% if impedimento %}{{ impedimento }}{% else %}Listo para enviar. Lo revisará {{ aprobador.nombre_visible }}.{% endif %}</span>
+    {% if not impedimento %}
+      <form method="post" action="{% url 'planes:enviar' plan.pk %}">
+        {% csrf_token %}
+        {% include "partials/botones.html" with tipo="primario" texto="Enviar a revisión" only %}
+      </form>
+    {% endif %}
+  </div>
+{% elif plan.estado == 'revision' and not puede_decidir %}
+  <div class="alert alert-info">En revisión{% if aprobador %} por {{ aprobador.nombre_visible }}{% endif %}.</div>
+{% endif %}
+
+{% if puede_decidir %}
+  <form method="post" action="{% url 'planes:decidir' plan.pk %}" class="card tarjeta-uho mb-3"><div class="card-body">
+    {% csrf_token %}
+    <h2 class="h5">Decisión sobre el plan</h2>
+    {% include "partials/form_field.html" with field=form_observaciones.observaciones %}
+    <div class="d-flex gap-2">
+      {% include "partials/botones.html" with tipo="guardar" nombre="decision" valor="aprobar" texto="Aprobar" only %}
+      {% include "partials/botones.html" with tipo="secundario" nombre="decision" valor="devolver" texto="Devolver con observaciones" only %}
+    </div>
+  </div></form>
+{% endif %}
+
+{% if puede_solicitar %}
+  <form method="post" action="{% url 'planes:solicitar' plan.pk %}" class="card tarjeta-uho mb-3"><div class="card-body">
+    {% csrf_token %}
+    <h2 class="h5">Solicitar una modificación</h2>
+    <p class="small text-secondary">El plan está aprobado. Explique el motivo del cambio.</p>
+    {% include "partials/form_field.html" with field=form_observaciones.observaciones %}
+    {% include "partials/botones.html" with tipo="primario" texto="Solicitar" only %}
+  </div></form>
+{% elif plan.modificacion_solicitada and not puede_autorizar %}
+  <div class="alert alert-info">Hay una modificación pendiente de autorización.</div>
+{% endif %}
+
+{% if puede_autorizar %}
+  <form method="post" action="{% url 'planes:decidir_modificacion' plan.pk %}" class="card tarjeta-uho mb-3"><div class="card-body">
+    {% csrf_token %}
+    <h2 class="h5">Solicitud de modificación</h2>
+    <p>El motivo figura en el historial, al final de la página.</p>
+    {% include "partials/form_field.html" with field=form_observaciones.observaciones %}
+    <div class="d-flex gap-2">
+      {% include "partials/botones.html" with tipo="guardar" nombre="decision" valor="autorizar" texto="Autorizar" only %}
+      {% include "partials/botones.html" with tipo="secundario" nombre="decision" valor="rechazar" texto="No autorizar" only %}
+    </div>
+  </div></form>
+{% endif %}

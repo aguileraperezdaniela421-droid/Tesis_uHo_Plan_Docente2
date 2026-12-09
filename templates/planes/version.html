@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block titulo %}Versión {{ version.numero }}{% endblock %}
+
+{% block contenido %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h3 titulo-uho mb-1">Plan {{ version.plan.curso }}, versión {{ version.numero }}</h1>
+      <div class="text-secondary">{{ version.plan.profesor.nombre_visible }} · {{ version.contenido.departamento }} · aprobada por {{ version.aprobada_por.nombre_visible }} el {{ version.fecha|date:"d/m/Y" }}</div>
+    </div>
+    {% url 'planes:detalle' version.plan.pk as url_plan %}
+    {% include "partials/botones.html" with tipo="secundario" url=url_plan texto="Volver al plan" only %}
+  </div>
+  <div class="card tarjeta-uho">
+    <div class="table-responsive">
+      <table class="table table-uho align-middle mb-0">
+        <thead><tr><th>Dimensión</th><th>Actividad</th><th>Resultado previsto</th><th>Indicador y meta</th><th>Horas</th><th>Fecha límite</th></tr></thead>
+        <tbody>
+          {% for a in actividades %}
+            <tr>
+              <td>{{ a.dimension }}{% if a.tipo %}<div class="small text-secondary">{{ a.tipo }}</div>{% endif %}</td>
+              <td>{{ a.descripcion }}{% if a.objetivo %}<div class="small text-secondary">{{ a.objetivo }}</div>{% endif %}</td>
+              <td>{{ a.resultado_previsto }}</td>
+              <td>{{ a.indicador|default:"—" }}{% if a.meta %}<div class="small text-secondary">Meta: {{ a.meta }}</div>{% endif %}</td>
+              <td>{{ a.horas_previstas }}</td>
+              <td class="text-nowrap">{{ a.fecha_limite|date:"d/m/Y" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

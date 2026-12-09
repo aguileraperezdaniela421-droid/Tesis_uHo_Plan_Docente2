@@ -1,10 +1,14 @@
+from datetime import date
+from decimal import Decimal
+
 from django.contrib import messages
 from django.contrib.auth.mixins import UserPassesTestMixin
 from django.contrib.messages.views import SuccessMessageMixin
-from django.core.exceptions import PermissionDenied
-from django.db.models import Sum
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
+from django.views import View
 from django.views.generic import (
     CreateView,
     DeleteView,
@@ -14,9 +18,9 @@ from django.views.generic import (
     UpdateView,
 )
 
-from . import servicios
-from .forms import ActividadForm, CopiarForm, CrearPlanForm
-from .models import ActividadPlan, Plan
+from . import flujo, servicios
+from .forms import ActividadForm, CopiarForm, CrearPlanForm, ObservacionesForm
+from .models import ActividadPlan, Plan, VersionPlan
 from .permisos import planes_visibles
 
 
@@ -52,6 +56,26 @@ class CrearPlanView(UserPassesTestMixin, FormView):
         return redirect('planes:detalle', plan.pk)
 
 
+def _acciones(plan, usuario):
+    """Qué puede hacer esta persona con el plan."""
+    es_autor = plan.profesor_id == usuario.pk
+    persona = flujo.aprobador(plan)
+    decide = persona is not None and persona.pk == usuario.pk
+    en_revision = plan.estado == Plan.Estado.REVISION
+    return {
+        'aprobador': persona,
+        'puede_editar': es_autor and plan.editable,
+        'puede_decidir': decide and en_revision,
+        'puede_solicitar': es_autor
+        and plan.estado == Plan.Estado.APROBADO
+        and not plan.modificacion_solicitada,
+        'puede_autorizar': decide and plan.modificacion_solicitada,
+        'impedimento': flujo.impedimento_para_enviar(plan) if es_autor and plan.editable else '',
+        'decisiones': plan.decisiones.select_related('autor', 'version'),
+        'form_observaciones': ObservacionesForm(),
+    }
+
+
 class PlanDetalleView(DetailView):
     template_name = 'planes/detalle.html'
     context_object_name = 'plan'
@@ -74,7 +98,7 @@ class PlanDetalleView(DetailView):
             actividades=actividades,
             horas_por_dimension=sorted(horas.items()),
             horas_total=sum(horas.values()),
-            puede_editar=self.object.profesor_id == self.request.user.pk and self.object.editable,
+            **_acciones(self.object, self.request.user),
         )
         return contexto
 
@@ -147,3 +171,95 @@ class CopiarView(MiPlanEditableMixin, FormView):
         copiadas = servicios.copiar_actividades(self.plan, form.cleaned_data['actividades'])
         messages.success(self.request, f'Actividades copiadas: {copiadas}.')
         return redirect(self.get_success_url())
+
+
+class PasoDelPlanView(View):
+    """Acción del circuito sobre un plan visible. Solo POST."""
+
+    def post(self, request, pk):
+        plan = get_object_or_404(planes_visibles(request.user), pk=pk)
+        try:
+            mensaje = self.ejecutar(plan, request.user, request.POST)
+        except ValidationError as error:
+            messages.error(request, ' '.join(error.messages))
+        else:
+            messages.success(request, mensaje)
+        return redirect('planes:detalle', plan.pk)
+
+
+class EnviarView(PasoDelPlanView):
+    def ejecutar(self, plan, usuario, datos):
+        flujo.enviar(plan, usuario)
+        return 'Plan enviado a revisión.'
+
+
+class DecidirView(PasoDelPlanView):
+    def ejecutar(self, plan, usuario, datos):
+        observaciones = datos.get('observaciones', '')
+        if datos.get('decision') == 'aprobar':
+            flujo.aprobar(plan, usuario, observaciones)
+            return 'Plan aprobado.'
+        if datos.get('decision') == 'devolver':
+            flujo.devolver(plan, usuario, observaciones)
+            return 'Plan devuelto.'
+        raise ValidationError('Decisión no reconocida.')
+
+
+class SolicitarModificacionView(PasoDelPlanView):
+    def ejecutar(self, plan, usuario, datos):
+        flujo.solicitar_modificacion(plan, usuario, datos.get('observaciones', ''))
+        return 'Solicitud enviada.'
+
+
+class DecidirModificacionView(PasoDelPlanView):
+    def ejecutar(self, plan, usuario, datos):
+        observaciones = datos.get('observaciones', '')
+        if datos.get('decision') == 'autorizar':
+            flujo.autorizar_modificacion(plan, usuario, observaciones)
+            return 'Modificación autorizada.'
+        if datos.get('decision') == 'rechazar':
+            flujo.rechazar_modificacion(plan, usuario, observaciones)
+            return 'Modificación no autorizada.'
+        raise ValidationError('Decisión no reconocida.')
+
+
+class BandejaView(ListView):
+    """Planes que esperan una decisión de quien consulta."""
+
+    template_name = 'planes/bandeja.html'
+    context_object_name = 'planes'
+
+    def get_queryset(self):
+        candidatos = (
+            planes_visibles(self.request.user)
+            .filter(Q(estado=Plan.Estado.REVISION) | Q(modificacion_solicitada=True))
+            .select_related('curso', 'departamento__facultad', 'profesor')
+        )
+        pendientes = []
+        for plan in candidatos:
+            persona = flujo.aprobador(plan)
+            if persona and persona.pk == self.request.user.pk:
+                pendientes.append(plan)
+        return pendientes
+
+
+class VersionView(DetailView):
+    template_name = 'planes/version.html'
+    context_object_name = 'version'
+
+    def get_queryset(self):
+        return VersionPlan.objects.filter(
+            plan__in=planes_visibles(self.request.user)
+        ).select_related('plan__curso', 'plan__profesor', 'aprobada_por')
+
+    def get_context_data(self, **kwargs):
+        # La copia guarda texto; se convierte para mostrarlo en el formato del idioma.
+        actividades = [
+            {
+                **a,
+                'horas_previstas': Decimal(a['horas_previstas']),
+                'fecha_limite': date.fromisoformat(a['fecha_limite']),
+            }
+            for a in self.object.contenido['actividades']
+        ]
+        return super().get_context_data(actividades=actividades, **kwargs)
