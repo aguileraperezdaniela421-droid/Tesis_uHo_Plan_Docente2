@@ -74,7 +74,8 @@ facultad, distinguidos por un campo de tipo. Cada departamento tiene un solo jef
 período de vigencia.
 
 Cada facultad tiene también un responsable con vigencia (sección 8 de la ficha), que aprueba y
-evalúa los planes de los jefes de departamento de su facultad.
+evalúa los planes de los jefes de departamento de su facultad. Del mismo modo, el responsable de
+sede aprueba los planes de los responsables de facultad.
 
 ### Roles
 
@@ -161,7 +162,7 @@ Cada módulo incluye sus pruebas.
 | Tema | Se necesita antes del módulo |
 |---|---|
 | Mockup de referencia | 1 |
-| Quién aprueba el plan del responsable de facultad | 8 |
+| Quién aprueba el plan del responsable de sede | Antes del piloto |
 | Plantilla institucional XLSX | 9 |
 | Escala de evaluación | 13 |
 | Servidor de correo de la intranet | 14 |

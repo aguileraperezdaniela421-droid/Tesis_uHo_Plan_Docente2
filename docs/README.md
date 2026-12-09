@@ -5,7 +5,7 @@
 Aplicación Django con plantillas (MVT). Está pensada para una intranet **sin acceso a internet**:
 Bootstrap y el logo se sirven desde `static/`; no se usa ningún CDN.
 
-Estado actual: base del proyecto, interfaz común, autenticación, estructura institucional, usuarios, roles, auditoría, catálogos, períodos y planes docentes. Los módulos funcionales se agregan según el
+Estado actual: base del proyecto, interfaz común, autenticación, estructura institucional, usuarios, roles, auditoría, catálogos, períodos, planes docentes y su aprobación. Los módulos funcionales se agregan según el
 orden descrito en [diseno.md](diseno.md).
 
 | Carpeta | Contenido |
@@ -53,6 +53,7 @@ plantillas de `templates/crud/`.
 | Rol | Cómo se obtiene | Qué permite |
 |---|---|---|
 | Profesor | Perfil docente activo | Su propio plan |
+| Responsable de sede | Nombramiento vigente | Aprobar los planes de los responsables de facultad de su sede |
 | Responsable de facultad | Nombramiento vigente | Aprobar y evaluar los planes de los jefes de departamento de su facultad |
 | Jefe de departamento | Jefatura vigente | Planes de su departamento |
 | Directivo autorizado | Asignación con una sede, facultad o departamento | Consultar su ámbito |
@@ -95,11 +96,26 @@ Menú *Mis planes*, para quien tenga un perfil docente activo.
   horas previstas y fecha límite (dentro del curso). Las que vienen de una plantilla aparecen
   como *Por completar* hasta indicar el resultado previsto.
 - **Copiar del curso anterior:** se eligen las actividades; no se duplican las ya presentes.
-- Solo el autor edita su plan, y solo en estado borrador o devuelto.
+- Solo el autor edita su plan, y solo en estado borrador, devuelto o en modificación.
 - Nadie más ve un borrador. Una vez enviado, lo consultan quienes tengan ese departamento en su
   ámbito y, si es de un jefe de departamento, el responsable de la facultad.
 
-El envío a revisión y la aprobación llegan en el siguiente módulo.
+### Revisión y aprobación
+
+Para **enviar** un plan debe tener actividades, ninguna *Por completar*, y alguien que lo apruebe:
+
+| Autor del plan | Lo aprueba |
+|---|---|
+| Profesor | Jefe de su departamento |
+| Jefe de departamento | Responsable de la facultad |
+| Responsable de facultad | Responsable de la sede |
+| Responsable de sede | Pendiente de definir: no puede enviarlo todavía |
+
+- Los pendientes aparecen en el menú *Revisión*. Para devolver hay que escribir observaciones.
+- Cada aprobación guarda una **versión** del plan que no se puede alterar.
+- Para cambiar un plan aprobado, el autor lo **solicita** con un motivo. Si se autoriza, edita y
+  vuelve a enviar; la versión anterior queda en el historial.
+- Nadie, tampoco el Superadmin, puede aprobar en lugar de la persona que corresponde.
 
 ## Catálogos y períodos
 
