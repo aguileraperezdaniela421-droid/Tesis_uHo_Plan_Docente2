@@ -307,6 +307,12 @@ class EvidenciaTests(AgendaBase):
         self.assertEqual(respuesta.status_code, 403)
         self.assertFalse(Evidencia.objects.exists())
 
+    def test_una_tarea_con_evidencias_no_se_borra(self):
+        self.subir_a_tarea()
+        respuesta = self.client.post(reverse('agenda:borrar', args=[self.mi_tarea.pk]), follow=True)
+        self.assertContains(respuesta, 'Borre primero sus evidencias')
+        self.assertTrue(TareaDiaria.objects.filter(pk=self.mi_tarea.pk).exists())
+
 
 class IntegracionPlanTests(AgendaBase):
     def setUp(self):

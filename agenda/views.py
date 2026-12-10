@@ -3,7 +3,7 @@ from datetime import date
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import PermissionDenied
-from django.db.models import Sum
+from django.db.models import ProtectedError, Sum
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -213,5 +213,10 @@ class TareaBorrarView(MiTareaMixin, DeleteView):
     template_name = 'crud/confirmar_borrado.html'
 
     def form_valid(self, form):
+        try:
+            respuesta = super().form_valid(form)
+        except ProtectedError:
+            messages.error(self.request, 'Borre primero sus evidencias: no se pierden en silencio.')
+            return redirect('agenda:tarea', pk=self.object.pk)
         messages.success(self.request, 'Tarea borrada.')
-        return super().form_valid(form)
+        return respuesta
