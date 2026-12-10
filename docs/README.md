@@ -18,6 +18,7 @@ orden descrito en [diseno.md](diseno.md).
 | `catalogos/` | Cursos académicos, semestres, catálogos, plantillas y configuración |
 | `planes/` | Planes anuales y sus actividades |
 | `importaciones/` | Planes superiores cargados desde XLSX (ver [importaciones.md](importaciones.md)) y su vínculo con los planes ([vinculacion.md](vinculacion.md)) |
+| `agenda/` | Tareas diarias, horas ejecutadas y evidencias (ver [agenda.md](agenda.md)) |
 | `templates/` | `base.html` y componentes reutilizables en `partials/` |
 | `static/` | Estilos (`css/uho.css`), logo y Bootstrap |
 
