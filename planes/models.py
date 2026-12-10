@@ -74,6 +74,10 @@ class ActividadPlan(models.Model):
         'horas previstas', max_digits=6, decimal_places=1, validators=[MinValueValidator(0)]
     )
     fecha_limite = models.DateField('fecha límite')
+    actividad_superior = models.ForeignKey(
+        'importaciones.ActividadInstitucional', models.PROTECT, null=True, blank=True,
+        related_name='vinculos', verbose_name='actividad del plan superior',
+    )
 
     class Meta:
         verbose_name = 'actividad del plan'
@@ -99,6 +103,12 @@ class ActividadPlan(models.Model):
                 errores['fecha_limite'] = (
                     f'Debe estar entre el {curso.inicio:%d/%m/%Y} y el {curso.fin:%d/%m/%Y}.'
                 )
+        if self.actividad_superior_id:
+            superior = self.actividad_superior
+            if self.dimension_id and superior.dimension_id != self.dimension_id:
+                errores['actividad_superior'] = 'Debe ser de la misma dimensión que la actividad.'
+            elif self.plan_id and superior.plan.curso_id != self.plan.curso_id:
+                errores['actividad_superior'] = 'Debe pertenecer al plan superior del mismo curso.'
         if errores:
             raise ValidationError(errores)
 

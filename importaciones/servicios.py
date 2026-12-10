@@ -4,7 +4,7 @@ from io import BytesIO
 
 from django.core.files.base import ContentFile
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Max, Q
 from django.utils import timezone
 
 from .lector import leer_xlsx
@@ -33,6 +33,27 @@ def obtener_plan(curso, ambito, unidad=None):
             plan.full_clean()
             plan.save()
     return plan
+
+
+def actividades_superiores_para(plan):
+    """Actividades superiores que puede vincular un plan individual (objeto con curso y departamento).
+
+    Son las del mismo curso cuyo ámbito abarca el departamento del plan: la institución, su sede,
+    su facultad o el propio departamento.
+    """
+    departamento = plan.departamento
+    facultad = departamento.facultad
+    ambito = (
+        Q(plan__ambito=PlanInstitucional.Ambito.INSTITUCION)
+        | Q(plan__sede=facultad.sede_id)
+        | Q(plan__facultad=facultad.pk)
+        | Q(plan__departamento=departamento.pk)
+    )
+    return (
+        ActividadInstitucional.objects.filter(ambito, plan__curso=plan.curso_id)
+        .select_related('dimension')
+        .order_by('dimension__nombre', 'codigo')
+    )
 
 
 def clasificar(plan, filas):
