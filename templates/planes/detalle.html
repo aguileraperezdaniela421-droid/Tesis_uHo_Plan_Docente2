@@ -6,6 +6,7 @@
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
       <h1 class="h3 titulo-uho mb-1">Plan {{ plan.curso }} {% include "partials/estado_plan.html" %}</h1>
+      {% if agenda_abierta %}<a class="small" href="{% url 'agenda:plan' plan.pk %}">Ver la agenda</a>{% endif %}
       <div class="text-secondary">{{ plan.profesor.nombre_visible }} · {{ plan.departamento }}</div>
     </div>
     {% if puede_editar %}
@@ -40,7 +41,7 @@
   <div class="card tarjeta-uho">
     <div class="table-responsive">
       <table class="table table-uho align-middle mb-0">
-        <thead><tr><th>Dimensión</th><th>Actividad</th><th>Resultado previsto</th><th>Indicador y meta</th><th>Horas</th><th>Fecha límite</th>{% if puede_editar %}<th></th>{% endif %}</tr></thead>
+        <thead><tr><th>Dimensión</th><th>Actividad</th><th>Resultado previsto</th><th>Indicador y meta</th><th>Horas</th><th>Ejecutadas</th><th>Fecha límite</th>{% if puede_editar %}<th></th>{% endif %}</tr></thead>
         <tbody>
           {% for actividad in actividades %}
             <tr>
@@ -49,6 +50,7 @@
               <td>{% if actividad.resultado_previsto %}{{ actividad.resultado_previsto }}{% else %}<span class="badge text-bg-warning">Por completar</span>{% endif %}</td>
               <td>{{ actividad.nombre_indicador|default:"—" }}{% if actividad.meta %}<div class="small text-secondary">Meta: {{ actividad.meta }}</div>{% endif %}</td>
               <td>{{ actividad.horas_previstas }}</td>
+              <td>{{ actividad.ejecutadas|default:"0" }}{% if agenda_abierta %}<div class="small"><a href="{% url 'agenda:evidencias_actividad' actividad.pk %}">Evidencias</a></div>{% endif %}</td>
               <td class="text-nowrap">{{ actividad.fecha_limite|date:"d/m/Y" }}</td>
               {% if puede_editar %}
                 <td class="text-end text-nowrap">
@@ -58,7 +60,7 @@
               {% endif %}
             </tr>
           {% empty %}
-            <tr><td colspan="7" class="text-center text-secondary py-4">El plan aún no tiene actividades.</td></tr>
+            <tr><td colspan="8" class="text-center text-secondary py-4">El plan aún no tiene actividades.</td></tr>
           {% endfor %}
         </tbody>
       </table>

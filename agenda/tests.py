@@ -306,3 +306,44 @@ class EvidenciaTests(AgendaBase):
         respuesta = self.client.post(url, {'archivo': SimpleUploadedFile('a.pdf', b'x')})
         self.assertEqual(respuesta.status_code, 403)
         self.assertFalse(Evidencia.objects.exists())
+
+
+class IntegracionPlanTests(AgendaBase):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.profe)
+
+    def detalle(self, plan=None):
+        return self.client.get(reverse('planes:detalle', args=[(plan or self.mi_plan).pk]))
+
+    def test_el_detalle_muestra_ejecutadas(self):
+        self.tarea(horas=Decimal('4'))
+        self.tarea(horas=Decimal('2.5'), fecha=self.hoy - timedelta(days=1))
+        respuesta = self.detalle()
+        self.assertContains(respuesta, 'Ejecutadas')
+        self.assertEqual(respuesta.context['actividades'][0].ejecutadas, Decimal('6.5'))
+
+    def test_las_extraordinarias_no_suman_a_ninguna_actividad(self):
+        self.tarea(actividad=None, justificacion='Tribunal', horas=Decimal('3'))
+        self.assertIsNone(self.detalle().context['actividades'][0].ejecutadas)
+
+    def test_el_detalle_enlaza_agenda_y_evidencias(self):
+        respuesta = self.detalle()
+        self.assertContains(respuesta, reverse('agenda:plan', args=[self.mi_plan.pk]))
+        self.assertContains(respuesta, reverse('agenda:evidencias_actividad', args=[self.clases.pk]))
+        borrador = self.plan(curso=self.anterior)
+        actividad = self.actividad(borrador)
+        respuesta = self.detalle(borrador)
+        self.assertNotContains(respuesta, reverse('agenda:plan', args=[borrador.pk]))
+        self.assertNotContains(respuesta, reverse('agenda:evidencias_actividad', args=[actividad.pk]))
+
+    def test_una_actividad_con_tareas_no_se_borra(self):
+        self.tarea()
+        self.mi_plan.estado = 'cambios'
+        self.mi_plan.save()
+        respuesta = self.client.post(
+            reverse('planes:actividad_borrar', args=[self.clases.pk]), follow=True
+        )
+        self.assertRedirects(respuesta, reverse('planes:detalle', args=[self.mi_plan.pk]))
+        self.assertContains(respuesta, 'Tiene tareas o evidencias registradas')
+        self.assertTrue(type(self.clases).objects.filter(pk=self.clases.pk).exists())

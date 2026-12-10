@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import UserPassesTestMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Q, Sum
+from django.db.models import ProtectedError, Q, Sum
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views import View
@@ -90,7 +90,7 @@ class PlanDetalleView(DetailView):
         actividades = list(
             self.object.actividades.select_related(
                 'dimension', 'tipo', 'indicador', 'actividad_superior'
-            )
+            ).annotate(ejecutadas=Sum('tareas__horas'))
         )
         horas = {}
         for actividad in actividades:
@@ -100,6 +100,8 @@ class PlanDetalleView(DetailView):
             actividades=actividades,
             horas_por_dimension=sorted(horas.items()),
             horas_total=sum(horas.values()),
+            # La agenda se abre con la primera versión aprobada (ver agenda.permisos).
+            agenda_abierta=self.object.versiones.exists(),
             **_acciones(self.object, self.request.user),
         )
         return contexto
@@ -154,6 +156,15 @@ class ActividadEditarView(MiActividadMixin, SuccessMessageMixin, UpdateView):
 class ActividadBorrarView(MiActividadMixin, SuccessMessageMixin, DeleteView):
     template_name = 'crud/confirmar_borrado.html'
     success_message = 'Actividad borrada.'
+
+    def form_valid(self, form):
+        try:
+            return super().form_valid(form)
+        except ProtectedError:
+            messages.error(
+                self.request, 'Tiene tareas o evidencias registradas en la agenda: no se puede borrar.'
+            )
+            return redirect(self.get_success_url())
 
 
 class CopiarView(MiPlanEditableMixin, FormView):
