@@ -15,6 +15,7 @@ from . import servicios
 from .forms import ImportacionForm
 from .lector import ErrorDeArchivo
 from .models import ArchivoImportado
+from .validacion import validar_filas
 
 ENCABEZADOS = ['Código', 'Dimensión', 'Actividad', 'Indicador', 'Meta', 'Responsable', 'Semestre']
 TIPO_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -56,11 +57,15 @@ class PrevisualizarView(SoloAdministradorMixin, DetailView):
         contexto = super().get_context_data(**kwargs)
         archivo = self.object
         pendiente = archivo.estado == ArchivoImportado.Estado.PENDIENTE
+        filas = archivo.filas
+        if pendiente:
+            # Otra versión pudo confirmarse después de subir esta: se muestra lo que haría hoy.
+            filas = servicios.clasificar(archivo.plan, validar_filas(filas))
         contexto.update(
-            filas=archivo.filas,
+            filas=filas,
             pendiente=pendiente,
-            tiene_errores=any(f['accion'] == 'error' for f in archivo.filas),
-            ausentes=servicios.ausentes(archivo.plan, archivo.filas),
+            tiene_errores=any(f['accion'] == 'error' for f in filas),
+            ausentes=servicios.ausentes(archivo.plan, filas),
         )
         return contexto
 

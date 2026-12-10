@@ -478,3 +478,12 @@ class VistasTests(BaseArchivos):
         profe = Usuario.objects.create_user('profe')
         self.client.force_login(profe)
         self.assertNotContains(self.client.get(reverse('core:inicio')), reverse('importaciones:lista'))
+
+    def test_la_vista_previa_de_un_pendiente_se_recalcula_contra_lo_confirmado(self):
+        servicios.confirmar(self.pendiente(self.A1), self.usuario)
+        viejo = self.pendiente(self.A1, self.A2)  # A1 sin cambios al subirlo
+        servicios.confirmar(self.pendiente(self.A1[:4] + ['30'] + self.A1[5:]), self.usuario)
+        respuesta = self.client.get(reverse('importaciones:previsualizar', args=[viejo.pk]))
+        a1 = next(f for f in respuesta.context['filas'] if f['codigo'] == 'A1')
+        self.assertEqual(a1['accion'], 'modificada')
+        self.assertEqual(a1['cambios'], {'meta': ['30', '10']})
