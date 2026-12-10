@@ -2,10 +2,12 @@ from django.core.exceptions import ValidationError
 from django.urls import reverse
 
 from catalogos.models import Dimension
-from estructura.models import Departamento, Facultad
+from estructura.models import Departamento, Facultad, Jefatura
 from importaciones.models import ActividadInstitucional, ArchivoImportado
 from importaciones.servicios import actividades_superiores_para, obtener_plan
 
+from . import flujo
+from .servicios import copiar_actividades
 from .tests import Base
 
 
@@ -163,3 +165,44 @@ class FormularioVinculoTests(VinculoBase):
         plan = self.plan(curso=self.anterior)
         formulario = self.client.get(reverse('planes:actividad_crear', args=[plan.pk])).context['form']
         self.assertEqual(list(formulario.fields['actividad_superior'].choices), [('', '— Ninguna —')])
+
+
+class VersionVinculoTests(VinculoBase):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.jefe = cls.docente('jefe', cls.departamento)
+        Jefatura.objects.create(usuario=cls.jefe, departamento=cls.departamento, desde=cls.hoy)
+
+    def aprobar(self, **actividad):
+        plan = self.plan()
+        self.actividad(plan, **actividad)
+        flujo.enviar(plan, self.profe)
+        flujo.aprobar(plan, self.jefe)
+        return plan.versiones.get()
+
+    def test_la_version_guarda_codigo_y_descripcion(self):
+        version = self.aprobar(actividad_superior=self.prog_doc)
+        self.assertEqual(
+            version.contenido['actividades'][0]['superior'],
+            {'codigo': 'PRO-D1', 'descripcion': 'Meta PRO-D1'},
+        )
+
+    def test_sin_vinculo_la_version_guarda_none(self):
+        self.assertIsNone(self.aprobar().contenido['actividades'][0]['superior'])
+
+    def test_reimportar_no_cambia_la_version_aprobada(self):
+        version = self.aprobar(actividad_superior=self.prog_doc)
+        self.prog_doc.descripcion = 'Descripción reimportada'
+        self.prog_doc.save()
+        self.client.force_login(self.profe)
+        respuesta = self.client.get(reverse('planes:version', args=[version.pk]))
+        self.assertContains(respuesta, 'Plan superior: PRO-D1 · Meta PRO-D1')
+        self.assertNotContains(respuesta, 'Descripción reimportada')
+
+    def test_copiar_del_curso_anterior_no_arrastra_el_vinculo(self):
+        anterior = self.plan(curso=self.anterior)
+        origen = self.actividad(anterior, actividad_superior=self.ant_doc)
+        nuevo = self.plan()
+        self.assertEqual(copiar_actividades(nuevo, [origen]), 1)
+        self.assertIsNone(nuevo.actividades.get().actividad_superior)

@@ -129,8 +129,15 @@ def _contenido(plan):
                 'meta': a.meta,
                 'horas_previstas': str(a.horas_previstas),
                 'fecha_limite': a.fecha_limite.isoformat(),
+                # Tal como estaba al aprobar: una reimportación posterior no lo cambia.
+                'superior': {
+                    'codigo': a.actividad_superior.codigo,
+                    'descripcion': a.actividad_superior.descripcion,
+                } if a.actividad_superior_id else None,
             }
-            for a in plan.actividades.select_related('dimension', 'tipo', 'indicador')
+            for a in plan.actividades.select_related(
+                'dimension', 'tipo', 'indicador', 'actividad_superior'
+            )
         ],
     }
 
