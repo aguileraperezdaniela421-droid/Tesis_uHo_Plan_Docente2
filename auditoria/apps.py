@@ -31,4 +31,7 @@ class AuditoriaConfig(AppConfig):
             'planes.ActividadPlan',
             'planes.VersionPlan',
             'planes.Decision',
+            'importaciones.PlanInstitucional',
+            'importaciones.ArchivoImportado',
+            'importaciones.ActividadInstitucional',
         )
