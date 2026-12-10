@@ -1,0 +1,25 @@
+<div class="card tarjeta-uho mb-3"><div class="card-body">
+  <h2 class="h6 titulo-uho">Evidencias</h2>
+  <ul class="list-unstyled mb-3">
+    {% for evidencia in evidencias %}
+      <li class="d-flex align-items-center gap-2 mb-1">
+        <a href="{% url 'agenda:descargar' evidencia.pk %}">{{ evidencia.nombre_original }}</a>
+        <span class="small text-secondary">{{ evidencia.tamano|filesizeformat }} · {{ evidencia.subida|date:"d/m/Y H:i" }}</span>
+        {% if puede_escribir %}
+          <form method="post" action="{% url 'agenda:evidencia_borrar' evidencia.pk %}" class="ms-auto">
+            {% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">Borrar</button>
+          </form>
+        {% endif %}
+      </li>
+    {% empty %}
+      <li class="text-secondary">Sin evidencias.</li>
+    {% endfor %}
+  </ul>
+  {% if puede_escribir %}
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_field.html" with field=form.archivo %}
+      {% include "partials/botones.html" with tipo="guardar" texto="Adjuntar" only %}
+    </form>
+  {% endif %}
+</div></div>

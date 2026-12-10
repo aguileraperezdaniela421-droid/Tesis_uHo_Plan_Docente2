@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block titulo %}Evidencias de la actividad{% endblock %}
+
+{% block contenido %}
+  {% url 'planes:detalle' plan.pk as url_plan %}
+  <h1 class="h3 titulo-uho mb-1">Evidencias de la actividad</h1>
+  <p class="text-secondary">{{ actividad.dimension }} · {{ actividad.descripcion }}</p>
+  {% include "agenda/_evidencias.html" %}
+  {% include "partials/botones.html" with tipo="secundario" url=url_plan texto="Volver al plan" only %}
+{% endblock %}

@@ -1,8 +1,13 @@
+import os
+import shutil
+import tempfile
 from datetime import timedelta
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
+from django.test import override_settings
 from django.urls import reverse
 
 from auditoria.models import RegistroAuditoria
@@ -203,3 +208,101 @@ class VistasTareaTests(AgendaBase):
 
     def test_navegacion_muestra_mi_agenda(self):
         self.assertContains(self.client.get(reverse('core:inicio')), reverse('agenda:mia'))
+
+
+class EvidenciaTests(AgendaBase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.media = tempfile.mkdtemp()
+        cls.addClassCleanup(shutil.rmtree, cls.media, ignore_errors=True)
+
+    def setUp(self):
+        super().setUp()
+        ajuste = override_settings(MEDIA_ROOT=self.media)
+        ajuste.enable()
+        self.addCleanup(ajuste.disable)
+        self.client.force_login(self.profe)
+        self.mi_tarea = self.tarea()
+
+    def subir_a_tarea(self, nombre='informe.pdf', contenido=b'%PDF-1.4 prueba', tarea=None):
+        tarea = tarea or self.mi_tarea
+        return self.client.post(
+            reverse('agenda:tarea', args=[tarea.pk]),
+            {'archivo': SimpleUploadedFile(nombre, contenido)},
+        )
+
+    def test_sube_a_una_tarea_y_descarga(self):
+        self.subir_a_tarea()
+        evidencia = self.mi_tarea.evidencias.get()
+        self.assertEqual((evidencia.nombre_original, evidencia.autor), ('informe.pdf', self.profe))
+        respuesta = self.client.get(reverse('agenda:descargar', args=[evidencia.pk]))
+        self.assertEqual(b''.join(respuesta.streaming_content), b'%PDF-1.4 prueba')
+        self.assertIn('informe.pdf', respuesta['Content-Disposition'])
+        self.assertIn('attachment', respuesta['Content-Disposition'])
+
+    def test_sube_a_una_actividad(self):
+        url = reverse('agenda:evidencias_actividad', args=[self.clases.pk])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.post(url, {'archivo': SimpleUploadedFile('certificado.png', b'png')})
+        self.assertEqual(self.clases.evidencias.get().nombre_original, 'certificado.png')
+
+    def test_nombre_en_disco_aleatorio(self):
+        self.subir_a_tarea(nombre='mi informe secreto.pdf')
+        nombre = self.mi_tarea.evidencias.get().archivo.name
+        self.assertNotIn('secreto', nombre)
+        self.assertTrue(nombre.startswith('evidencias/') and nombre.endswith('.pdf'))
+
+    def test_extension_no_permitida(self):
+        for nombre in ('virus.exe', 'informe.pdf.exe'):
+            respuesta = self.subir_a_tarea(nombre=nombre)
+            self.assertContains(respuesta, 'Tipo de archivo no permitido')
+        self.assertFalse(Evidencia.objects.exists())
+
+    def test_extension_en_mayusculas_vale(self):
+        self.subir_a_tarea(nombre='INFORME.PDF')
+        self.assertEqual(Evidencia.objects.count(), 1)
+
+    def test_mas_de_10_mb(self):
+        respuesta = self.subir_a_tarea(contenido=b'0' * (10 * 1024 * 1024 + 1))
+        self.assertContains(respuesta, '10 MB')
+        self.assertFalse(Evidencia.objects.exists())
+
+    def test_el_jefe_descarga_pero_no_sube_ni_borra(self):
+        self.subir_a_tarea()
+        evidencia = Evidencia.objects.get()
+        self.client.force_login(self.jefe)
+        self.assertEqual(self.client.get(reverse('agenda:descargar', args=[evidencia.pk])).status_code, 200)
+        self.assertEqual(self.subir_a_tarea().status_code, 403)
+        respuesta = self.client.post(reverse('agenda:evidencia_borrar', args=[evidencia.pk]))
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertEqual(Evidencia.objects.count(), 1)
+
+    def test_un_ajeno_recibe_404_al_descargar(self):
+        self.subir_a_tarea()
+        evidencia = Evidencia.objects.get()
+        self.client.force_login(self.ajeno)
+        self.assertEqual(self.client.get(reverse('agenda:descargar', args=[evidencia.pk])).status_code, 404)
+
+    def test_borrar_elimina_el_archivo(self):
+        self.subir_a_tarea()
+        evidencia = Evidencia.objects.get()
+        ruta = evidencia.archivo.path
+        self.assertTrue(os.path.exists(ruta))
+        with self.captureOnCommitCallbacks(execute=True):
+            respuesta = self.client.post(reverse('agenda:evidencia_borrar', args=[evidencia.pk]))
+        self.assertRedirects(respuesta, reverse('agenda:tarea', args=[self.mi_tarea.pk]))
+        self.assertFalse(Evidencia.objects.exists())
+        self.assertFalse(os.path.exists(ruta))
+
+    def test_borrar_exige_post(self):
+        self.subir_a_tarea()
+        evidencia = Evidencia.objects.get()
+        self.assertEqual(self.client.get(reverse('agenda:evidencia_borrar', args=[evidencia.pk])).status_code, 405)
+
+    def test_plan_sin_version_no_deja_subir_a_una_actividad(self):
+        actividad = self.actividad(self.plan(curso=self.anterior))
+        url = reverse('agenda:evidencias_actividad', args=[actividad.pk])
+        respuesta = self.client.post(url, {'archivo': SimpleUploadedFile('a.pdf', b'x')})
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertFalse(Evidencia.objects.exists())

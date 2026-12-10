@@ -14,7 +14,7 @@
       <dt class="col-sm-3">Resultado</dt><dd class="col-sm-9">{{ tarea.resultado }}</dd>
     </dl>
   </div></div>
-  {% block evidencias %}{% endblock %}
+  {% include "agenda/_evidencias.html" %}
   <div class="d-flex gap-2">
     {% if puede_escribir %}
       {% url 'agenda:editar' tarea.pk as url_editar %}

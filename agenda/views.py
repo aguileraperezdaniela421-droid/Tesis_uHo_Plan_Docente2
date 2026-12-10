@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import PermissionDenied
 from django.db.models import Sum
-from django.http import Http404
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -12,11 +12,11 @@ from django.views import View
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from catalogos.models import Configuracion
-from planes.models import Plan
+from planes.models import ActividadPlan, Plan
 
-from . import permisos
-from .forms import TareaForm
-from .models import TareaDiaria
+from . import permisos, servicios
+from .forms import EvidenciaForm, TareaForm
+from .models import Evidencia, TareaDiaria
 
 
 def _plan_consultable(usuario, pk):
@@ -85,8 +85,85 @@ class TareaDetalleView(DetailView):
 
     def get_context_data(self, **kwargs):
         contexto = super().get_context_data(**kwargs)
-        contexto['puede_escribir'] = permisos.puede_escribir(self.request.user, self.object.plan)
+        contexto.update(
+            puede_escribir=permisos.puede_escribir(self.request.user, self.object.plan),
+            evidencias=self.object.evidencias.all(),
+            form=kwargs.get('form') or EvidenciaForm(),
+        )
         return contexto
+
+    def post(self, request, pk):
+        self.object = self.get_object()
+        _exigir_escritura(request.user, self.object.plan)
+        form = EvidenciaForm(request.POST, request.FILES)
+        if not form.is_valid():
+            return self.render_to_response(self.get_context_data(form=form))
+        servicios.guardar_evidencia(request.user, form.cleaned_data['archivo'], tarea=self.object)
+        messages.success(request, 'Evidencia adjuntada.')
+        return redirect('agenda:tarea', pk=self.object.pk)
+
+
+class EvidenciasActividadView(View):
+    """Evidencias que prueban una actividad completa del plan."""
+
+    template_name = 'agenda/evidencias_actividad.html'
+
+    def dispatch(self, request, *args, **kwargs):
+        self.actividad = get_object_or_404(ActividadPlan.objects.select_related('plan'), pk=kwargs['pk'])
+        self.plan = _plan_consultable(request.user, self.actividad.plan_id)
+        return super().dispatch(request, *args, **kwargs)
+
+    def mostrar(self, form):
+        return render(self.request, self.template_name, {
+            'actividad': self.actividad,
+            'plan': self.plan,
+            'evidencias': self.actividad.evidencias.all(),
+            'form': form,
+            'puede_escribir': permisos.puede_escribir(self.request.user, self.plan),
+        })
+
+    def get(self, request, pk):
+        return self.mostrar(EvidenciaForm())
+
+    def post(self, request, pk):
+        _exigir_escritura(request.user, self.plan)
+        form = EvidenciaForm(request.POST, request.FILES)
+        if not form.is_valid():
+            return self.mostrar(form)
+        servicios.guardar_evidencia(request.user, form.cleaned_data['archivo'], actividad=self.actividad)
+        messages.success(request, 'Evidencia adjuntada.')
+        return redirect('agenda:evidencias_actividad', pk=self.actividad.pk)
+
+
+def _evidencia_consultable(usuario, pk):
+    evidencia = get_object_or_404(
+        Evidencia.objects.select_related('tarea__plan', 'actividad__plan'), pk=pk
+    )
+    _plan_consultable(usuario, evidencia.plan.pk)
+    return evidencia
+
+
+class DescargarView(View):
+    def get(self, request, pk):
+        evidencia = _evidencia_consultable(request.user, pk)
+        return FileResponse(
+            evidencia.archivo.open('rb'), as_attachment=True, filename=evidencia.nombre_original
+        )
+
+
+class EvidenciaBorrarView(View):
+    http_method_names = ['post']
+
+    def post(self, request, pk):
+        evidencia = _evidencia_consultable(request.user, pk)
+        _exigir_escritura(request.user, evidencia.plan)
+        if evidencia.tarea_id:
+            destino = reverse('agenda:tarea', args=[evidencia.tarea_id])
+        else:
+            destino = reverse('agenda:evidencias_actividad', args=[evidencia.actividad_id])
+        servicios.borrar_evidencia(evidencia)
+        messages.success(request, 'Evidencia borrada.')
+        return redirect(destino)
 
 
 class TareaEscrituraMixin(SuccessMessageMixin):
