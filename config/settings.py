@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     'catalogos',
     'planes',
     'importaciones',
+    'agenda',
 ]
 
 MIDDLEWARE = [
