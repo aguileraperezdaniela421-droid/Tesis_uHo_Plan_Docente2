@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block titulo %}Subir plan superior{% endblock %}
+
+{% block contenido %}
+  {% url 'importaciones:lista' as url_lista %}
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <div class="card tarjeta-uho"><div class="card-body p-4">
+        <h1 class="h4 titulo-uho mb-3">Subir plan superior</h1>
+        <p class="text-secondary">
+          Columnas: código, dimensión, actividad, indicador, meta, responsable y semestre (opcional: S1, S2 o Anual).
+          <a href="{% url 'importaciones:plantilla' %}">Descargar la plantilla</a>.
+        </p>
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+          {% include "partials/form_errors.html" %}
+          {% for field in form %}{% include "partials/form_field.html" %}{% endfor %}
+          <p class="form-text">De sede, facultad y departamento solo se usa la que corresponde al ámbito elegido.</p>
+          <div class="d-flex gap-2">
+            {% include "partials/botones.html" with tipo="guardar" texto="Subir y previsualizar" only %}
+            {% include "partials/botones.html" with tipo="secundario" url=url_lista texto="Cancelar" only %}
+          </div>
+        </form>
+      </div></div>
+    </div>
+  </div>
+{% endblock %}

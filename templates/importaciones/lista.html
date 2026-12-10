@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block titulo %}Importaciones{% endblock %}
+
+{% block contenido %}
+  {% url 'importaciones:subir' as url_subir %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 titulo-uho mb-0">Importaciones de planes superiores</h1>
+    {% include "partials/botones.html" with tipo="guardar" url=url_subir texto="Subir archivo" only %}
+  </div>
+  <div class="card tarjeta-uho">
+    <div class="table-responsive">
+      <table class="table table-uho table-hover align-middle mb-0">
+        <thead><tr><th>Plan</th><th>Versión</th><th>Archivo</th><th>Estado</th><th>Subido</th><th></th></tr></thead>
+        <tbody>
+          {% for archivo in object_list %}
+            <tr>
+              <td>{{ archivo.plan }}</td>
+              <td>Versión {{ archivo.version }}</td>
+              <td>{{ archivo.nombre_original }}</td>
+              <td>{{ archivo.get_estado_display }}</td>
+              <td>{{ archivo.subido_en|date:"d/m/Y H:i" }} · {{ archivo.subido_por.nombre_visible }}</td>
+              <td class="text-end"><a class="btn btn-sm btn-outline-uho" href="{% url 'importaciones:previsualizar' archivo.pk %}">Abrir</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-center text-secondary py-4">Todavía no se ha subido ningún archivo.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "partials/paginacion.html" %}
+{% endblock %}

@@ -6,5 +6,6 @@ urlpatterns = [
     path('auditoria/', include('auditoria.urls')),
     path('catalogos/', include('catalogos.urls')),
     path('planes/', include('planes.urls')),
+    path('importaciones/', include('importaciones.urls')),
     path('', include('core.urls')),
 ]

@@ -11,7 +11,11 @@ from django.test import TestCase, override_settings
 from openpyxl import Workbook
 
 from auditoria.models import RegistroAuditoria
-from cuentas.models import Usuario
+from django.urls import reverse
+from django.utils import timezone
+from openpyxl import load_workbook
+
+from cuentas.models import AsignacionRol, Usuario
 from catalogos.models import CursoAcademico, Dimension
 from estructura.models import Facultad, Sede
 
@@ -209,7 +213,7 @@ class ValidacionTests(Base):
         self.assertTrue(self.errores(fila(semestre='S3'))[0])
 
 
-class ServiciosTests(Base):
+class BaseArchivos(Base):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -221,6 +225,9 @@ class ServiciosTests(Base):
         manejador.enable()
         self.addCleanup(manejador.disable)
         self.usuario = Usuario.objects.create_user('admin')
+        AsignacionRol.objects.create(
+            usuario=self.usuario, rol='administrador', desde=timezone.localdate()
+        )
 
     def subido(self, *filas, nombre='plan.xlsx'):
         return SimpleUploadedFile(nombre, crear_xlsx(list(filas)).read())
@@ -231,6 +238,8 @@ class ServiciosTests(Base):
     A1 = ['A1', 'Docencia', 'Impartir clases', 'Horas', '10', 'Decanato', 'S1']
     A2 = ['A2', 'Investigación', 'Publicar', '', '2', '', '']
 
+
+class ServiciosTests(BaseArchivos):
     def test_subir_guarda_pendiente_sin_tocar_actividades(self):
         archivo = self.subir(self.A1)
         self.assertEqual(archivo.estado, 'pendiente')
@@ -337,3 +346,135 @@ class ServiciosTests(Base):
     def test_un_descartado_con_el_mismo_hash_si_se_puede_volver_a_subir(self):
         servicios.descartar(self.subir(self.A1), self.usuario)
         self.assertEqual(self.subir(self.A1).version, 2)
+
+
+class VistasTests(BaseArchivos):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.usuario)
+
+    def datos(self, *filas, **extra):
+        return {
+            'curso': self.curso.pk, 'ambito': 'institucion',
+            'archivo': self.subido(*filas), **extra,
+        }
+
+    def pendiente(self, *filas):
+        return self.subir(*filas)
+
+    def test_solo_el_administrador(self):
+        archivo = self.pendiente(self.A1)
+        profe = Usuario.objects.create_user('profe')
+        rutas = [
+            reverse('importaciones:lista'), reverse('importaciones:subir'),
+            reverse('importaciones:plantilla'),
+            reverse('importaciones:previsualizar', args=[archivo.pk]),
+        ]
+        self.client.logout()
+        for ruta in rutas:
+            self.assertEqual(self.client.get(ruta).status_code, 302, ruta)
+        self.client.force_login(profe)
+        for ruta in rutas:
+            self.assertEqual(self.client.get(ruta).status_code, 403, ruta)
+        self.assertEqual(
+            self.client.post(reverse('importaciones:confirmar', args=[archivo.pk])).status_code, 403
+        )
+
+    def test_las_pantallas_cargan(self):
+        archivo = self.pendiente(self.A1)
+        for nombre, args in [('lista', []), ('subir', []), ('previsualizar', [archivo.pk])]:
+            respuesta = self.client.get(reverse(f'importaciones:{nombre}', args=args))
+            self.assertEqual(respuesta.status_code, 200, nombre)
+        self.assertContains(self.client.get(reverse('importaciones:lista')), 'Versión')
+
+    def test_subir_lleva_a_la_vista_previa(self):
+        respuesta = self.client.post(reverse('importaciones:subir'), self.datos(self.A1))
+        archivo = ArchivoImportado.objects.get()
+        self.assertRedirects(respuesta, reverse('importaciones:previsualizar', args=[archivo.pk]))
+        self.assertEqual(archivo.estado, 'pendiente')
+
+    def test_subir_exige_la_unidad_del_ambito(self):
+        respuesta = self.client.post(
+            reverse('importaciones:subir'), self.datos(self.A1, ambito='facultad')
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertTrue(respuesta.context['form'].errors)
+        self.assertEqual(ArchivoImportado.objects.count(), 0)
+
+    def test_subir_con_la_unidad_correcta(self):
+        self.client.post(
+            reverse('importaciones:subir'),
+            self.datos(self.A1, ambito='facultad', facultad=self.facultad.pk),
+        )
+        self.assertEqual(ArchivoImportado.objects.get().plan.facultad, self.facultad)
+
+    def test_un_archivo_invalido_muestra_el_mensaje(self):
+        datos = self.datos(self.A1)
+        datos['archivo'] = SimpleUploadedFile('malo.xlsx', b'hola')
+        respuesta = self.client.post(reverse('importaciones:subir'), datos)
+        self.assertContains(respuesta, 'No es un archivo XLSX válido')
+        datos['archivo'] = SimpleUploadedFile('malo.csv', b'a,b')
+        self.assertContains(self.client.post(reverse('importaciones:subir'), datos), '.xlsx')
+
+    def test_un_hash_duplicado_muestra_el_mensaje(self):
+        servicios.confirmar(self.pendiente(self.A1), self.usuario)
+        respuesta = self.client.post(reverse('importaciones:subir'), self.datos(self.A1))
+        self.assertContains(respuesta, 'ya se importó')
+
+    def test_la_vista_previa_muestra_errores_y_oculta_confirmar(self):
+        con_error = self.pendiente(self.A1, ['A3', 'Deportes', 'x', '', '', '', ''])
+        url = reverse('importaciones:previsualizar', args=[con_error.pk])
+        respuesta = self.client.get(url)
+        self.assertContains(respuesta, 'no existe o está inactiva')
+        self.assertNotContains(respuesta, reverse('importaciones:confirmar', args=[con_error.pk]))
+        bueno = self.pendiente(self.A1)
+        self.assertContains(
+            self.client.get(reverse('importaciones:previsualizar', args=[bueno.pk])),
+            reverse('importaciones:confirmar', args=[bueno.pk]),
+        )
+
+    def test_la_vista_previa_muestra_antes_y_despues_y_ausentes(self):
+        servicios.confirmar(self.pendiente(self.A1, self.A2), self.usuario)
+        nuevo = self.pendiente(self.A1[:4] + ['20'] + self.A1[5:])
+        respuesta = self.client.get(reverse('importaciones:previsualizar', args=[nuevo.pk]))
+        self.assertContains(respuesta, '10')
+        self.assertContains(respuesta, '20')
+        self.assertContains(respuesta, 'A2')
+        self.assertContains(respuesta, 'no se modifican')
+
+    def test_confirmar_aplica_y_confirmar_de_nuevo_avisa(self):
+        archivo = self.pendiente(self.A1)
+        url = reverse('importaciones:confirmar', args=[archivo.pk])
+        destino = reverse('importaciones:previsualizar', args=[archivo.pk])
+        self.assertRedirects(self.client.post(url), destino)
+        self.assertEqual(ActividadInstitucional.objects.count(), 1)
+        respuesta = self.client.post(url, follow=True)
+        self.assertContains(respuesta, 'ya no está pendiente')
+        self.assertEqual(ActividadInstitucional.objects.count(), 1)
+
+    def test_descartar(self):
+        archivo = self.pendiente(self.A1)
+        self.client.post(reverse('importaciones:descartar', args=[archivo.pk]))
+        archivo.refresh_from_db()
+        self.assertEqual(archivo.estado, 'descartado')
+
+    def test_confirmar_y_descartar_exigen_post(self):
+        archivo = self.pendiente(self.A1)
+        for nombre in ('confirmar', 'descartar'):
+            respuesta = self.client.get(reverse(f'importaciones:{nombre}', args=[archivo.pk]))
+            self.assertEqual(respuesta.status_code, 405)
+
+    def test_la_plantilla_descargable_tiene_los_encabezados(self):
+        respuesta = self.client.get(reverse('importaciones:plantilla'))
+        self.assertIn('spreadsheetml', respuesta['Content-Type'])
+        libro = load_workbook(BytesIO(respuesta.content))
+        primera = [c.value for c in libro.worksheets[0][1]]
+        self.assertEqual(primera, ENCABEZADOS)
+        dimensiones = [c.value for c in libro.worksheets[1]['A']]
+        self.assertIn('Docencia', dimensiones)
+
+    def test_la_navegacion_muestra_importaciones_al_administrador(self):
+        self.assertContains(self.client.get(reverse('core:inicio')), reverse('importaciones:lista'))
+        profe = Usuario.objects.create_user('profe')
+        self.client.force_login(profe)
+        self.assertNotContains(self.client.get(reverse('core:inicio')), reverse('importaciones:lista'))

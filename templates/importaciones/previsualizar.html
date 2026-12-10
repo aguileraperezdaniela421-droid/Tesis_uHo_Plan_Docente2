@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block titulo %}Versión {{ archivo.version }}{% endblock %}
+
+{% block contenido %}
+  {% url 'importaciones:lista' as url_lista %}
+  <h1 class="h3 titulo-uho mb-1">Versión {{ archivo.version }} · {{ archivo.plan }}</h1>
+  <p class="text-secondary">
+    {{ archivo.nombre_original }} · {{ archivo.get_estado_display }} · SHA-256 <code>{{ archivo.hash_sha256|slice:":12" }}…</code>
+  </p>
+
+  <div class="card tarjeta-uho mb-3">
+    <div class="table-responsive">
+      <table class="table table-uho align-middle mb-0">
+        <thead><tr><th>Fila</th><th>Código</th><th>Dimensión</th><th>Actividad</th><th>Meta</th><th>Semestre</th><th>Resultado</th></tr></thead>
+        <tbody>
+          {% for fila in filas %}
+            <tr class="{% if fila.accion == 'error' %}table-danger{% elif fila.accion == 'nueva' %}table-success{% elif fila.accion == 'modificada' %}table-warning{% endif %}">
+              <td>{{ fila.fila }}</td>
+              <td>{{ fila.codigo }}</td>
+              <td>{{ fila.dimension }}</td>
+              <td>{{ fila.actividad }}</td>
+              <td>{{ fila.meta }}</td>
+              <td>{{ fila.semestre }}</td>
+              <td>
+                {% if fila.accion == 'error' %}
+                  <strong>Error</strong>
+                  <ul class="mb-0 ps-3">{% for e in fila.errores %}<li>{{ e }}</li>{% endfor %}</ul>
+                {% elif fila.accion == 'nueva' %}Nueva
+                {% elif fila.accion == 'modificada' %}
+                  Modificada
+                  <ul class="mb-0 ps-3">{% for campo, par in fila.cambios.items %}<li>{{ campo }}: «{{ par.0 }}» → «{{ par.1 }}»</li>{% endfor %}</ul>
+                {% else %}Sin cambios{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if ausentes %}
+    <div class="card tarjeta-uho mb-3"><div class="card-body">
+      <h2 class="h6 titulo-uho">Actividades del plan que no vienen en este archivo (no se modifican)</h2>
+      <ul class="mb-0">{% for a in ausentes %}<li>{{ a.codigo }} · {{ a.descripcion }}</li>{% endfor %}</ul>
+    </div></div>
+  {% endif %}
+
+  <div class="d-flex gap-2">
+    {% if pendiente %}
+      {% if tiene_errores %}
+        <p class="text-danger mb-0 align-self-center">Corrija los errores y vuelva a subir el archivo para poder confirmar.</p>
+      {% else %}
+        <form method="post" action="{% url 'importaciones:confirmar' archivo.pk %}">
+          {% csrf_token %}{% include "partials/botones.html" with tipo="guardar" texto="Confirmar importación" only %}
+        </form>
+      {% endif %}
+      <form method="post" action="{% url 'importaciones:descartar' archivo.pk %}">
+        {% csrf_token %}{% include "partials/botones.html" with tipo="peligro" texto="Descartar" only %}
+      </form>
+    {% endif %}
+    {% include "partials/botones.html" with tipo="secundario" url=url_lista texto="Volver a la lista" only %}
+  </div>
+{% endblock %}

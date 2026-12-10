@@ -53,6 +53,9 @@
               </ul>
             </li>
             <li class="nav-item">
+              <a class="nav-link{% if request.resolver_match.app_name == 'importaciones' %} active{% endif %}" href="{% url 'importaciones:lista' %}">Importaciones</a>
+            </li>
+            <li class="nav-item">
               <a class="nav-link{% if request.resolver_match.view_name == 'cuentas:usuarios' %} active{% endif %}" href="{% url 'cuentas:usuarios' %}">Usuarios</a>
             </li>
           {% endif %}
