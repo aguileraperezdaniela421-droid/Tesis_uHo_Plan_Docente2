@@ -19,6 +19,11 @@
               <a class="nav-link{% if request.resolver_match.app_name == 'planes' and request.resolver_match.url_name != 'bandeja' %} active{% endif %}" href="{% url 'planes:lista' %}">Mis planes</a>
             </li>
           {% endif %}
+          {% if tiene_planes %}
+            <li class="nav-item">
+              <a class="nav-link{% if request.resolver_match.app_name == 'agenda' %} active{% endif %}" href="{% url 'agenda:mia' %}">Mi agenda</a>
+            </li>
+          {% endif %}
           {% if revisa_planes %}
             <li class="nav-item">
               <a class="nav-link{% if request.resolver_match.view_name == 'planes:bandeja' %} active{% endif %}" href="{% url 'planes:bandeja' %}">Revisión</a>

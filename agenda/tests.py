@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.urls import reverse
 
 from auditoria.models import RegistroAuditoria
 from cuentas.models import Usuario
@@ -107,3 +108,98 @@ class ModelosTests(AgendaBase):
         self.assertTrue(
             RegistroAuditoria.objects.filter(modelo__icontains='TareaDiaria', objeto_id=str(tarea.pk)).exists()
         )
+
+
+class VistasTareaTests(AgendaBase):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.profe)
+
+    def datos(self, **extra):
+        datos = {
+            'fecha': self.hoy.isoformat(), 'actividad': self.clases.pk,
+            'descripcion': 'Clase práctica', 'horas': '3', 'resultado': 'Laboratorio 2',
+            'justificacion': '',
+        }
+        datos.update(extra)
+        return datos
+
+    def test_mi_agenda_lleva_al_plan_abierto(self):
+        self.assertRedirects(
+            self.client.get(reverse('agenda:mia')), reverse('agenda:plan', args=[self.mi_plan.pk])
+        )
+
+    def test_mi_agenda_sin_plan_abierto_avisa(self):
+        self.client.force_login(self.colega)
+        self.plan(self.colega)
+        self.assertContains(self.client.get(reverse('agenda:mia')), 'todavía no tiene un plan aprobado')
+
+    def test_lista_filtra_por_mes_y_suma_horas(self):
+        self.tarea(horas=Decimal('4'))
+        anterior = self.hoy.replace(day=1) - timedelta(days=1)
+        self.tarea(descripcion='Del mes pasado', fecha=anterior)
+        url = reverse('agenda:plan', args=[self.mi_plan.pk])
+        respuesta = self.client.get(url, {'mes': self.hoy.strftime('%Y-%m')})
+        self.assertNotContains(respuesta, 'Del mes pasado')
+        self.assertEqual(respuesta.context['total_horas'], Decimal('4'))
+        respuesta = self.client.get(url, {'mes': anterior.strftime('%Y-%m')})
+        self.assertContains(respuesta, 'Del mes pasado')
+        self.assertEqual(self.client.get(url, {'mes': 'basura'}).status_code, 200)
+
+    def test_crear_editar_y_borrar(self):
+        self.client.post(reverse('agenda:crear', args=[self.mi_plan.pk]), self.datos())
+        tarea = TareaDiaria.objects.get()
+        self.assertEqual((tarea.actividad, tarea.horas), (self.clases, Decimal('3')))
+        self.client.post(reverse('agenda:editar', args=[tarea.pk]), self.datos(horas='5'))
+        tarea.refresh_from_db()
+        self.assertEqual(tarea.horas, Decimal('5'))
+        self.client.post(reverse('agenda:borrar', args=[tarea.pk]))
+        self.assertFalse(TareaDiaria.objects.exists())
+
+    def test_extraordinaria_desde_la_web(self):
+        url = reverse('agenda:crear', args=[self.mi_plan.pk])
+        respuesta = self.client.post(url, self.datos(actividad=''))
+        self.assertContains(respuesta, 'Justifique la tarea extraordinaria.')
+        self.client.post(url, self.datos(actividad='', justificacion='Tribunal'))
+        self.assertTrue(TareaDiaria.objects.get().extraordinaria)
+
+    def test_un_plan_sin_version_no_deja_registrar(self):
+        borrador = self.plan(curso=self.anterior)
+        url = reverse('agenda:crear', args=[borrador.pk])
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.assertEqual(self.client.post(url, self.datos()).status_code, 403)
+
+    def test_el_jefe_consulta_pero_no_escribe(self):
+        tarea = self.tarea()
+        self.client.force_login(self.jefe)
+        self.assertEqual(self.client.get(reverse('agenda:plan', args=[self.mi_plan.pk])).status_code, 200)
+        self.assertEqual(self.client.get(reverse('agenda:tarea', args=[tarea.pk])).status_code, 200)
+        for url in (
+            reverse('agenda:crear', args=[self.mi_plan.pk]),
+            reverse('agenda:editar', args=[tarea.pk]),
+            reverse('agenda:borrar', args=[tarea.pk]),
+        ):
+            self.assertEqual(self.client.post(url, self.datos()).status_code, 403, url)
+        self.assertEqual(TareaDiaria.objects.count(), 1)
+
+    def test_un_ajeno_no_ve_la_agenda(self):
+        tarea = self.tarea()
+        self.client.force_login(self.ajeno)
+        self.assertEqual(self.client.get(reverse('agenda:plan', args=[self.mi_plan.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse('agenda:tarea', args=[tarea.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('agenda:crear', args=[self.mi_plan.pk])).status_code, 404)
+
+    def test_el_formulario_ofrece_solo_actividades_del_plan(self):
+        ajena = self.actividad(self.plan(self.colega), descripcion='Actividad del colega')
+        html = self.client.get(reverse('agenda:crear', args=[self.mi_plan.pk])).content.decode()
+        self.assertIn('Extraordinaria (sin actividad del plan)', html)
+        self.assertIn('<optgroup label="Docencia">', html)
+        self.assertNotIn('Actividad del colega', html)
+        respuesta = self.client.post(
+            reverse('agenda:crear', args=[self.mi_plan.pk]), self.datos(actividad=ajena.pk)
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertFalse(TareaDiaria.objects.exists())
+
+    def test_navegacion_muestra_mi_agenda(self):
+        self.assertContains(self.client.get(reverse('core:inicio')), reverse('agenda:mia'))

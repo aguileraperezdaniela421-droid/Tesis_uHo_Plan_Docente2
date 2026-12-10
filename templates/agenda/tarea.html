@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block titulo %}Tarea{% endblock %}
+
+{% block contenido %}
+  {% url 'agenda:plan' tarea.plan_id as url_agenda %}
+  <h1 class="h3 titulo-uho mb-3">{{ tarea.descripcion }}</h1>
+  <div class="card tarjeta-uho mb-3"><div class="card-body">
+    <dl class="row mb-0">
+      <dt class="col-sm-3">Fecha</dt><dd class="col-sm-9">{{ tarea.fecha|date:"d/m/Y" }}</dd>
+      <dt class="col-sm-3">Actividad</dt><dd class="col-sm-9">{% if tarea.actividad %}{{ tarea.actividad }}{% else %}Extraordinaria{% endif %}</dd>
+      {% if tarea.justificacion %}<dt class="col-sm-3">Justificación</dt><dd class="col-sm-9">{{ tarea.justificacion }}</dd>{% endif %}
+      <dt class="col-sm-3">Horas</dt><dd class="col-sm-9">{{ tarea.horas }}</dd>
+      <dt class="col-sm-3">Resultado</dt><dd class="col-sm-9">{{ tarea.resultado }}</dd>
+    </dl>
+  </div></div>
+  {% block evidencias %}{% endblock %}
+  <div class="d-flex gap-2">
+    {% if puede_escribir %}
+      {% url 'agenda:editar' tarea.pk as url_editar %}
+      {% url 'agenda:borrar' tarea.pk as url_borrar %}
+      {% include "partials/botones.html" with tipo="primario" url=url_editar texto="Editar" only %}
+      {% include "partials/botones.html" with tipo="peligro" url=url_borrar texto="Borrar" only %}
+    {% endif %}
+    {% include "partials/botones.html" with tipo="secundario" url=url_agenda texto="Volver a la agenda" only %}
+  </div>
+{% endblock %}

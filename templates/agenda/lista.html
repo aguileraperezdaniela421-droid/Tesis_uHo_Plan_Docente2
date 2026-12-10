@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block titulo %}Agenda{% endblock %}
+
+{% block contenido %}
+  {% if not plan %}
+    <h1 class="h3 titulo-uho mb-3">Mi agenda</h1>
+    <div class="alert alert-info">Usted todavía no tiene un plan aprobado: la agenda se abre cuando se aprueba el plan.</div>
+  {% else %}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h1 class="h3 titulo-uho mb-0">Agenda · {{ plan.profesor.nombre_visible }} · {{ plan.curso }}</h1>
+      <div class="d-flex gap-2">
+        <form method="get" class="d-flex gap-2">
+          <input type="month" name="mes" value="{{ mes|date:'Y-m' }}" class="form-control" aria-label="Mes">
+          {% include "partials/botones.html" with tipo="primario" texto="Ver" only %}
+        </form>
+        {% if puede_escribir %}
+          {% url 'agenda:crear' plan.pk as url_crear %}
+          {% include "partials/botones.html" with tipo="guardar" url=url_crear texto="Nueva tarea" only %}
+        {% endif %}
+      </div>
+    </div>
+    <div class="card tarjeta-uho">
+      <div class="table-responsive">
+        <table class="table table-uho table-hover align-middle mb-0">
+          <thead><tr><th>Fecha</th><th>Actividad</th><th>Tarea</th><th>Horas</th><th>Resultado</th><th>Evidencias</th><th></th></tr></thead>
+          <tbody>
+            {% for tarea in tareas %}
+              <tr>
+                <td class="text-nowrap">{{ tarea.fecha|date:"d/m/Y" }}</td>
+                <td>{% if tarea.actividad %}{{ tarea.actividad }}{% else %}<span class="badge text-bg-secondary">Extraordinaria</span>{% endif %}</td>
+                <td>{{ tarea.descripcion }}</td>
+                <td>{{ tarea.horas }}</td>
+                <td>{{ tarea.resultado }}</td>
+                <td>{{ tarea.evidencias.all|length }}</td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-uho" href="{% url 'agenda:tarea' tarea.pk %}">Abrir</a></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="7" class="text-center text-secondary py-4">No hay tareas registradas en {{ mes|date:"F Y" }}.</td></tr>
+            {% endfor %}
+          </tbody>
+          <tfoot><tr><th colspan="3" class="text-end">Total del mes</th><th>{{ total_horas }}</th><th colspan="3"></th></tr></tfoot>
+        </table>
+      </div>
+    </div>
+    <div class="mt-3"><a href="{% url 'planes:detalle' plan.pk %}">Ver el plan</a></div>
+  {% endif %}
+{% endblock %}
