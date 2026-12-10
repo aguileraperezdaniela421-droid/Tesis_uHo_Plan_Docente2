@@ -45,7 +45,7 @@
           {% for actividad in actividades %}
             <tr>
               <td>{{ actividad.dimension }}{% if actividad.tipo %}<div class="small text-secondary">{{ actividad.tipo }}</div>{% endif %}</td>
-              <td>{{ actividad.descripcion }}{% if actividad.objetivo %}<div class="small text-secondary">{{ actividad.objetivo }}</div>{% endif %}</td>
+              <td>{{ actividad.descripcion }}{% if actividad.objetivo %}<div class="small text-secondary">{{ actividad.objetivo }}</div>{% endif %}{% if actividad.actividad_superior %}<div class="small text-secondary">Plan superior: {{ actividad.actividad_superior.codigo }} · {{ actividad.actividad_superior.descripcion }}</div>{% endif %}</td>
               <td>{% if actividad.resultado_previsto %}{{ actividad.resultado_previsto }}{% else %}<span class="badge text-bg-warning">Por completar</span>{% endif %}</td>
               <td>{{ actividad.nombre_indicador|default:"—" }}{% if actividad.meta %}<div class="small text-secondary">Meta: {{ actividad.meta }}</div>{% endif %}</td>
               <td>{{ actividad.horas_previstas }}</td>

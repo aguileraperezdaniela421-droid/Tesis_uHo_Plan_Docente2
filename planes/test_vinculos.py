@@ -1,4 +1,5 @@
 from django.core.exceptions import ValidationError
+from django.urls import reverse
 
 from catalogos.models import Dimension
 from estructura.models import Departamento, Facultad
@@ -87,3 +88,78 @@ class ValidacionVinculoTests(VinculoBase):
         actividad = self.actividad(self.plan(), actividad_superior=self.inf_doc)
         actividad.dimension = self.gestion
         self.assertIn('Debe ser de la misma dimensión que la actividad.', self.errores(actividad))
+
+
+class FormularioVinculoTests(VinculoBase):
+    def setUp(self):
+        self.client.force_login(self.profe)
+        self.mi_plan = self.plan()
+
+    def alta(self, **extra):
+        return self.client.post(
+            reverse('planes:actividad_crear', args=[self.mi_plan.pk]), self.datos_actividad(**extra)
+        )
+
+    def test_el_formulario_agrupa_por_dimension(self):
+        html = self.client.get(reverse('planes:actividad_crear', args=[self.mi_plan.pk])).content.decode()
+        self.assertIn('<optgroup label="Docencia">', html)
+        self.assertIn('<optgroup label="Gestión">', html)
+        self.assertIn('— Ninguna —', html)
+        self.assertIn('UHo-D1 · Meta UHo-D1', html)
+
+    def test_el_formulario_no_ofrece_actividades_ajenas(self):
+        html = self.client.get(reverse('planes:actividad_crear', args=[self.mi_plan.pk])).content.decode()
+        for codigo in ('MED-D1', 'RED-D1', 'ANT-D1'):
+            self.assertNotIn(codigo, html)
+
+    def test_un_id_ajeno_enviado_a_mano_se_rechaza(self):
+        respuesta = self.alta(actividad_superior=self.med_doc.pk)
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertTrue(respuesta.context['form'].errors.get('actividad_superior'))
+        self.assertFalse(self.mi_plan.actividades.exists())
+
+    def test_guardar_con_vinculo(self):
+        self.alta(actividad_superior=self.prog_doc.pk)
+        self.assertEqual(self.mi_plan.actividades.get().actividad_superior, self.prog_doc)
+
+    def test_guardar_sin_vinculo(self):
+        self.alta()
+        self.assertIsNone(self.mi_plan.actividades.get().actividad_superior)
+
+    def test_otra_dimension_por_post_muestra_el_mensaje(self):
+        self.assertContains(
+            self.alta(actividad_superior=self.inf_ges.pk),
+            'Debe ser de la misma dimensión que la actividad.',
+        )
+
+    def test_un_vinculo_antiguo_fuera_de_ambito_se_conserva_al_editar(self):
+        actividad = self.actividad(self.mi_plan, actividad_superior=self.med_doc)
+        url = reverse('planes:actividad_editar', args=[actividad.pk])
+        self.assertContains(self.client.get(url), 'MED-D1')
+        respuesta = self.client.post(
+            url, self.datos_actividad(actividad_superior=self.med_doc.pk, descripcion='Cambiada')
+        )
+        self.assertEqual(respuesta.status_code, 302)
+        actividad.refresh_from_db()
+        self.assertEqual((actividad.descripcion, actividad.actividad_superior), ('Cambiada', self.med_doc))
+
+    def test_el_detalle_muestra_el_vinculo(self):
+        self.actividad(self.mi_plan, actividad_superior=self.prog_doc)
+        respuesta = self.client.get(reverse('planes:detalle', args=[self.mi_plan.pk]))
+        self.assertContains(respuesta, 'Plan superior: PRO-D1 · Meta PRO-D1')
+
+    def test_un_plan_aprobado_no_se_revincula(self):
+        aprobado = self.plan(curso=self.anterior, estado='aprobado')
+        actividad = self.actividad(aprobado)
+        self.client.post(
+            reverse('planes:actividad_editar', args=[actividad.pk]),
+            self.datos_actividad(actividad_superior=self.ant_doc.pk),
+        )
+        actividad.refresh_from_db()
+        self.assertIsNone(actividad.actividad_superior)
+
+    def test_sin_plan_superior_solo_ofrece_ninguna(self):
+        ActividadInstitucional.objects.filter(plan__curso=self.anterior).delete()
+        plan = self.plan(curso=self.anterior)
+        formulario = self.client.get(reverse('planes:actividad_crear', args=[plan.pk])).context['form']
+        self.assertEqual(list(formulario.fields['actividad_superior'].choices), [('', '— Ninguna —')])

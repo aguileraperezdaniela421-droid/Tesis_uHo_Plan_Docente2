@@ -88,7 +88,9 @@ class PlanDetalleView(DetailView):
     def get_context_data(self, **kwargs):
         contexto = super().get_context_data(**kwargs)
         actividades = list(
-            self.object.actividades.select_related('dimension', 'tipo', 'indicador')
+            self.object.actividades.select_related(
+                'dimension', 'tipo', 'indicador', 'actividad_superior'
+            )
         )
         horas = {}
         for actividad in actividades:

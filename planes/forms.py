@@ -4,6 +4,8 @@ from django.utils import timezone
 
 from catalogos.models import Configuracion, CursoAcademico, Dimension, Indicador, TipoActividad
 from core.widgets import FechaInput
+from importaciones.models import ActividadInstitucional
+from importaciones.servicios import actividades_superiores_para
 
 from .models import ActividadPlan, Plan
 
@@ -31,7 +33,8 @@ class ActividadForm(forms.ModelForm):
         model = ActividadPlan
         fields = [
             'dimension', 'tipo', 'descripcion', 'objetivo', 'resultado_previsto',
-            'indicador', 'indicador_texto', 'meta', 'horas_previstas', 'fecha_limite',
+            'indicador', 'indicador_texto', 'meta', 'actividad_superior', 'horas_previstas',
+            'fecha_limite',
         ]
         widgets = {
             'objetivo': forms.Textarea(attrs={'rows': 2}),
@@ -54,6 +57,22 @@ class ActividadForm(forms.ModelForm):
         self.fields['indicador'].queryset = Indicador.objects.filter(
             Q(activo=True) | Q(pk=actividad.indicador_id)
         )
+        self._preparar_actividad_superior(actividad)
+
+    def _preparar_actividad_superior(self, actividad):
+        """Las del ámbito y curso del plan, agrupadas por dimensión, más la que ya tuviera."""
+        campo = self.fields['actividad_superior']
+        disponibles = actividades_superiores_para(actividad.plan) | (
+            ActividadInstitucional.objects.filter(pk=actividad.actividad_superior_id)
+            .select_related('dimension')
+        )
+        campo.queryset = disponibles.order_by('dimension__nombre', 'codigo')
+        grupos = {}
+        for superior in campo.queryset:
+            grupos.setdefault(superior.dimension.nombre, []).append(
+                (superior.pk, f'{superior.codigo} · {superior.descripcion}')
+            )
+        campo.choices = [('', '— Ninguna —'), *grupos.items()]
 
 
 class CopiarForm(forms.Form):
