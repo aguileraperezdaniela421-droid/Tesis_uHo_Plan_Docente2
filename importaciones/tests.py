@@ -1,17 +1,22 @@
+import shutil
+import tempfile
 import zipfile
 from datetime import date
 from io import BytesIO
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from openpyxl import Workbook
 
 from auditoria.models import RegistroAuditoria
+from cuentas.models import Usuario
 from catalogos.models import CursoAcademico, Dimension
 from estructura.models import Facultad, Sede
 
 from .lector import COLUMNAS, ErrorDeArchivo, leer_xlsx
+from . import servicios
 from .models import ActividadInstitucional, ArchivoImportado, PlanInstitucional
 from .validacion import validar_filas
 
@@ -202,3 +207,133 @@ class ValidacionTests(Base):
 
     def test_semestre_invalido(self):
         self.assertTrue(self.errores(fila(semestre='S3'))[0])
+
+
+class ServiciosTests(Base):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.media = tempfile.mkdtemp()
+        cls.addClassCleanup(shutil.rmtree, cls.media, ignore_errors=True)
+
+    def setUp(self):
+        manejador = override_settings(MEDIA_ROOT=self.media)
+        manejador.enable()
+        self.addCleanup(manejador.disable)
+        self.usuario = Usuario.objects.create_user('admin')
+
+    def subido(self, *filas, nombre='plan.xlsx'):
+        return SimpleUploadedFile(nombre, crear_xlsx(list(filas)).read())
+
+    def subir(self, *filas, ambito='institucion', unidad=None):
+        return servicios.subir(self.usuario, self.curso, ambito, unidad, self.subido(*filas))
+
+    A1 = ['A1', 'Docencia', 'Impartir clases', 'Horas', '10', 'Decanato', 'S1']
+    A2 = ['A2', 'Investigación', 'Publicar', '', '2', '', '']
+
+    def test_subir_guarda_pendiente_sin_tocar_actividades(self):
+        archivo = self.subir(self.A1)
+        self.assertEqual(archivo.estado, 'pendiente')
+        self.assertEqual(archivo.version, 1)
+        self.assertEqual(len(archivo.hash_sha256), 64)
+        self.assertEqual(archivo.subido_por, self.usuario)
+        self.assertEqual(archivo.filas[0]['accion'], 'nueva')
+        self.assertEqual(ActividadInstitucional.objects.count(), 0)
+
+    def test_la_version_aumenta_por_plan(self):
+        self.assertEqual(self.subir(self.A1).version, 1)
+        self.assertEqual(self.subir(self.A1, self.A2).version, 2)
+        otra = self.subir(self.A1, ambito='facultad', unidad=self.facultad)
+        self.assertEqual(otra.version, 1)
+        self.assertEqual(PlanInstitucional.objects.count(), 2)
+
+    def test_confirmar_crea_las_actividades_con_su_procedencia(self):
+        archivo = self.subir(self.A1, self.A2)
+        resultado = servicios.confirmar(archivo, self.usuario)
+        self.assertEqual(resultado, {'creadas': 2, 'actualizadas': 0})
+        archivo.refresh_from_db()
+        self.assertEqual(archivo.estado, 'confirmado')
+        self.assertEqual(archivo.confirmado_por, self.usuario)
+        self.assertIsNotNone(archivo.confirmado_en)
+        a1 = ActividadInstitucional.objects.get(codigo='A1')
+        self.assertEqual((a1.archivo, a1.semestre, a1.meta, a1.dimension), (archivo, 'S1', '10', self.docencia))
+        self.assertEqual(ActividadInstitucional.objects.get(codigo='A2').semestre, 'Anual')
+
+    def test_reimportar_actualiza_por_codigo_y_no_duplica(self):
+        servicios.confirmar(self.subir(self.A1, self.A2), self.usuario)
+        cambiada = self.A1[:4] + ['20'] + self.A1[5:]
+        v2 = self.subir(cambiada, self.A2)
+        self.assertEqual(
+            [f['accion'] for f in v2.filas], ['modificada', 'sin_cambios']
+        )
+        self.assertEqual(v2.filas[0]['cambios'], {'meta': ['10', '20']})
+        self.assertEqual(servicios.confirmar(v2, self.usuario), {'creadas': 0, 'actualizadas': 1})
+        self.assertEqual(ActividadInstitucional.objects.count(), 2)
+        self.assertEqual(ActividadInstitucional.objects.get(codigo='A1').meta, '20')
+        self.assertEqual(ActividadInstitucional.objects.get(codigo='A1').archivo, v2)
+        self.assertNotEqual(ActividadInstitucional.objects.get(codigo='A2').archivo, v2)
+
+    def test_filas_ausentes_no_se_tocan(self):
+        v1 = self.subir(self.A1, self.A2)
+        servicios.confirmar(v1, self.usuario)
+        v2 = self.subir(self.A1[:4] + ['99'] + self.A1[5:])
+        self.assertEqual([a.codigo for a in servicios.ausentes(v2.plan, v2.filas)], ['A2'])
+        servicios.confirmar(v2, self.usuario)
+        a2 = ActividadInstitucional.objects.get(codigo='A2')
+        self.assertEqual(a2.archivo, v1)
+
+    def test_mismo_archivo_confirmado_se_rechaza_por_hash(self):
+        servicios.confirmar(self.subir(self.A1), self.usuario)
+        with self.assertRaisesMessage(servicios.ImportacionError, 'ya se importó'):
+            self.subir(self.A1)
+        self.assertEqual(ArchivoImportado.objects.count(), 1)
+
+    def test_un_error_impide_confirmar_y_no_aplica_nada(self):
+        archivo = self.subir(self.A1, ['A3', 'Deportes', 'x', '', '', '', ''])
+        self.assertEqual([f['accion'] for f in archivo.filas], ['nueva', 'error'])
+        with self.assertRaises(servicios.ImportacionError):
+            servicios.confirmar(archivo, self.usuario)
+        self.assertEqual(ActividadInstitucional.objects.count(), 0)
+        archivo.refresh_from_db()
+        self.assertEqual(archivo.estado, 'pendiente')
+
+    def test_confirmar_dos_veces_falla_con_mensaje(self):
+        archivo = self.subir(self.A1)
+        servicios.confirmar(archivo, self.usuario)
+        with self.assertRaisesMessage(servicios.ImportacionError, 'pendiente'):
+            servicios.confirmar(archivo, self.usuario)
+        self.assertEqual(ActividadInstitucional.objects.count(), 1)
+
+    def test_confirmar_revalida_contra_el_estado_actual(self):
+        archivo = self.subir(self.A1)
+        self.docencia.activo = False
+        self.docencia.save()
+        with self.assertRaises(servicios.ImportacionError):
+            servicios.confirmar(archivo, self.usuario)
+        self.assertEqual(ActividadInstitucional.objects.count(), 0)
+
+    def test_descartar(self):
+        archivo = self.subir(self.A1)
+        servicios.descartar(archivo, self.usuario)
+        archivo.refresh_from_db()
+        self.assertEqual(archivo.estado, 'descartado')
+        with self.assertRaises(servicios.ImportacionError):
+            servicios.confirmar(archivo, self.usuario)
+
+    def test_no_se_descarta_lo_confirmado(self):
+        archivo = self.subir(self.A1)
+        servicios.confirmar(archivo, self.usuario)
+        with self.assertRaises(servicios.ImportacionError):
+            servicios.descartar(archivo, self.usuario)
+
+    def test_un_archivo_invalido_no_deja_rastro(self):
+        with self.assertRaises(ErrorDeArchivo):
+            servicios.subir(
+                self.usuario, self.curso, 'institucion', None, SimpleUploadedFile('x.xlsx', b'hola')
+            )
+        self.assertEqual(ArchivoImportado.objects.count(), 0)
+        self.assertEqual(PlanInstitucional.objects.count(), 0)
+
+    def test_un_descartado_con_el_mismo_hash_si_se_puede_volver_a_subir(self):
+        servicios.descartar(self.subir(self.A1), self.usuario)
+        self.assertEqual(self.subir(self.A1).version, 2)
