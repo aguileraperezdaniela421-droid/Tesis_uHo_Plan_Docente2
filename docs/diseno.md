@@ -163,7 +163,7 @@ Cada módulo incluye sus pruebas.
 |---|---|
 | Mockup de referencia | 1 |
 | Quién aprueba el plan del responsable de sede | Antes del piloto |
-| Plantilla institucional XLSX | 9 |
+| Plantilla institucional XLSX | Resuelto: plantilla básica en [importaciones.md](importaciones.md) |
 | Escala de evaluación | 13 |
 | Servidor de correo de la intranet | 14 |
 | Sistema operativo del servidor de producción | 18 |
