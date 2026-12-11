@@ -5,7 +5,12 @@ from django.views.generic import ListView, TemplateView
 from cuentas.permisos import consulta_ambito
 
 from . import servicios
-from .forms import BusquedaPlanesForm
+from django.utils import timezone
+
+from planes.models import ActividadPlan
+from seguimiento.servicios import porcentaje, ultimos_avances
+
+from .forms import BusquedaActividadesForm, BusquedaPlanesForm
 
 
 class ConsultaMixin(UserPassesTestMixin):
@@ -48,7 +53,36 @@ class BuscarPlanesView(ConsultaMixin, ListView):
 
 
 class BuscarActividadesView(ConsultaMixin, ListView):
-    pass
+    template_name = 'reportes/actividades.html'
+    context_object_name = 'actividades'
+    paginate_by = 25
+
+    def get_queryset(self):
+        ambito = servicios.planes_del_ambito(self.request.user)
+        self.form = BusquedaActividadesForm(self.request.GET or None, planes=ambito)
+        actividades = servicios.actividades_con_situacion(
+            ActividadPlan.objects.filter(plan__in=ambito)
+        )
+        if self.request.GET and not self.form.is_valid():
+            return actividades.none()
+        if self.form.is_bound:
+            actividades = self.form.filtrar(actividades)
+        return actividades.select_related(
+            'dimension', 'plan__profesor', 'plan__curso', 'plan__departamento'
+        ).annotate(ejecutadas=Sum('tareas__horas')).order_by(
+            'fecha_limite', 'plan__profesor__username', 'pk'
+        )
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        pagina = list(contexto['actividades'])
+        vigentes = ultimos_avances(pagina)
+        hoy = timezone.localdate()
+        for actividad in pagina:
+            actividad.avance = porcentaje(actividad, vigentes.get(actividad.pk))
+            actividad.atrasada = actividad.fecha_limite < hoy and actividad.estado_actual != 'cumplida'
+        contexto.update(actividades=pagina, form=self.form, filtros=self.filtros())
+        return contexto
 
 
 class TableroView(ConsultaMixin, TemplateView):

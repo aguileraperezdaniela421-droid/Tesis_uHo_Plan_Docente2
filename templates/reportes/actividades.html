@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block titulo %}Buscar actividades{% endblock %}
+
+{% block contenido %}
+  <h1 class="h3 titulo-uho mb-3">Buscar actividades</h1>
+  {% include "reportes/_filtros.html" %}
+  <div class="card tarjeta-uho">
+    <div class="table-responsive">
+      <table class="table table-uho table-hover align-middle mb-0">
+        <thead><tr><th>Actividad</th><th>Dimensión</th><th>Profesor</th><th>Fecha límite</th><th>Horas</th><th style="width: 16%">Avance</th></tr></thead>
+        <tbody>
+          {% for actividad in actividades %}
+            <tr>
+              <td><a href="{% url 'seguimiento:actividad' actividad.pk %}">{{ actividad.descripcion }}</a>{% if actividad.actividad_superior_id %}<div class="small text-secondary">Vinculada al plan superior</div>{% endif %}</td>
+              <td>{{ actividad.dimension }}</td>
+              <td>{{ actividad.plan.profesor.nombre_visible }}<div class="small text-secondary">{{ actividad.plan.departamento }} · {{ actividad.plan.curso }}</div></td>
+              <td class="text-nowrap">{{ actividad.fecha_limite|date:"d/m/Y" }}{% if actividad.atrasada %}<div><span class="badge text-bg-danger">Atrasada</span></div>{% endif %}</td>
+              <td class="text-nowrap">{{ actividad.ejecutadas|default:"0" }} de {{ actividad.horas_previstas }}</td>
+              <td>{% include "seguimiento/_barra.html" with valor=actividad.avance only %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-center text-secondary py-4">No hay actividades que coincidan.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "reportes/_paginas.html" %}
+{% endblock %}

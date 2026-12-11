@@ -34,3 +34,27 @@ def avances_de_planes(planes):
 
 
 CERO = Decimal('0')
+
+
+def actividades_con_situacion(actividades):
+    """Añade `estado_actual`: el estado del último avance (None si no tiene)."""
+    from django.db.models import OuterRef, Subquery
+
+    from seguimiento.models import AvanceActividad
+
+    ultimo = AvanceActividad.objects.filter(actividad=OuterRef('pk')).order_by(
+        '-fecha', '-creado', '-pk'
+    )
+    return actividades.annotate(estado_actual=Subquery(ultimo.values('estado')[:1]))
+
+
+def filtro_situacion(situacion, hoy):
+    """Condición sobre `estado_actual` para cada situación de la búsqueda."""
+    no_cumplida = Q(estado_actual__isnull=True) | Q(estado_actual__in=['no_iniciada', 'en_proceso'])
+    return {
+        'atrasada': Q(fecha_limite__lt=hoy) & no_cumplida,
+        'sin_avances': Q(estado_actual__isnull=True),
+        'no_iniciada': Q(estado_actual='no_iniciada'),
+        'en_proceso': Q(estado_actual='en_proceso'),
+        'cumplida': Q(estado_actual='cumplida'),
+    }[situacion]

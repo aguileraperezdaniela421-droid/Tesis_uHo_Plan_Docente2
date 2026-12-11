@@ -1,10 +1,13 @@
 from django import forms
 
-from catalogos.models import Configuracion, CursoAcademico
+from django.db.models import Q
+from django.utils import timezone
+
+from catalogos.models import Configuracion, CursoAcademico, Dimension
 from estructura.models import Departamento, Facultad, Sede
 from planes.models import Plan
 
-from .servicios import buscar_texto_persona
+from .servicios import buscar_texto_persona, filtro_situacion
 
 
 class BusquedaPlanesForm(forms.Form):
@@ -47,6 +50,60 @@ class BusquedaPlanesForm(forms.Form):
         if datos.get('estado'):
             planes = planes.filter(estado=datos['estado'])
         return planes
+
+
+class BusquedaActividadesForm(forms.Form):
+    texto = forms.CharField(label='Actividad o profesor', required=False, max_length=100)
+    dimension = forms.ModelChoiceField(
+        label='Dimensión', queryset=Dimension.objects.all(), required=False, empty_label='Todas'
+    )
+    curso = forms.ModelChoiceField(
+        label='Curso', queryset=CursoAcademico.objects.all(), required=False, empty_label='Todos'
+    )
+    departamento = forms.ModelChoiceField(
+        label='Departamento', queryset=Departamento.objects.none(), required=False,
+        empty_label='Todos',
+    )
+    situacion = forms.ChoiceField(label='Situación', required=False, choices=[
+        ('', 'Todas'), ('atrasada', 'Atrasada'), ('sin_avances', 'Sin avances'),
+        ('no_iniciada', 'No iniciada'), ('en_proceso', 'En proceso'), ('cumplida', 'Cumplida'),
+    ])
+    vinculada = forms.ChoiceField(label='Plan superior', required=False, choices=[
+        ('', 'Indistinto'), ('si', 'Vinculada'), ('no', 'Sin vincular'),
+    ])
+
+    def __init__(self, *args, planes, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['departamento'].queryset = Departamento.objects.filter(
+            planes__in=planes
+        ).distinct()
+
+    def filtrar(self, actividades):
+        datos = self.cleaned_data
+        texto = datos.get('texto')
+        if texto:
+            actividades = actividades.filter(
+                Q(descripcion__icontains=texto) | Q(objetivo__icontains=texto)
+                | Q(resultado_previsto__icontains=texto)
+                | Q(plan__profesor__first_name__icontains=texto)
+                | Q(plan__profesor__last_name__icontains=texto)
+                | Q(plan__profesor__username__icontains=texto)
+            )
+        for campo, filtro in (
+            ('dimension', 'dimension'), ('curso', 'plan__curso'),
+            ('departamento', 'plan__departamento'),
+        ):
+            if datos.get(campo):
+                actividades = actividades.filter(**{filtro: datos[campo]})
+        if datos.get('situacion'):
+            actividades = actividades.filter(
+                filtro_situacion(datos['situacion'], timezone.localdate())
+            )
+        if datos.get('vinculada'):
+            actividades = actividades.filter(
+                actividad_superior__isnull=datos['vinculada'] == 'no'
+            )
+        return actividades
 
 
 def curso_por_defecto():
