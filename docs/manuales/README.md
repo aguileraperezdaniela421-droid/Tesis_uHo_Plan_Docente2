@@ -1,10 +1,17 @@
 # Manuales de usuario de UHo PlanDocente
 
-| Manual | Para quién |
-|---|---|
-| [Manual del profesor](profesor.md) | Todo docente: elaborar el plan, registrar la agenda y los avances, autoevaluarse. |
-| [Manual del jefe de departamento](jefe.md) | Jefes de departamento y responsables de facultad o sede: aprobar, dar seguimiento, evaluar y consultar. |
-| [Manual de administración](administracion.md) | Administradores institucionales y Superadmin: estructura, cuentas, catálogos, plazos e importaciones. |
+| Manual | PDF | Para quién |
+|---|---|---|
+| [Manual del profesor](profesor.md) | [profesor.pdf](pdf/profesor.pdf) | Todo docente: elaborar el plan, registrar la agenda y los avances, autoevaluarse. |
+| [Manual del jefe de departamento](jefe.md) | [jefe.pdf](pdf/jefe.pdf) | Jefes de departamento y responsables de facultad o sede: aprobar, dar seguimiento, evaluar y consultar. |
+| [Manual de administración](administracion.md) | [administracion.pdf](pdf/administracion.pdf) | Administradores institucionales y Superadmin: estructura, cuentas, catálogos, plazos e importaciones. |
+
+Los PDF se generan desde estos archivos e incluyen la sección *Lo común a todos*. Tras cambiar un
+manual, regenérelos con:
+
+```bash
+python manage.py generar_manuales
+```
 
 ## Lo común a todos
 
