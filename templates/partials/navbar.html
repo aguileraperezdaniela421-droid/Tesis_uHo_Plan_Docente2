@@ -85,16 +85,21 @@
           <li class="nav-item">
             <a class="nav-link{% if request.resolver_match.app_name == 'notificaciones' %} active{% endif %}" href="{% url 'notificaciones:lista' %}">Avisos{% if avisos_sin_leer %} <span class="badge rounded-pill text-bg-warning">{{ avisos_sin_leer }}<span class="visually-hidden"> sin leer</span></span>{% endif %}</a>
           </li>
-          <li class="nav-item"><span class="navbar-text me-xl-3">{{ user.get_full_name|default:user.get_username }}</span></li>
-          <li class="nav-item"><a class="nav-link{% if request.resolver_match.app_name == 'api' %} active{% endif %}" href="{% url 'api:tokens' %}">Tokens de API</a></li>
-          {% if user.has_usable_password %}
-            <li class="nav-item"><a class="nav-link" href="{% url 'cuentas:cambiar_clave' %}">Cambiar contraseña</a></li>
-          {% endif %}
-          <li class="nav-item">
-            <form method="post" action="{% url 'cuentas:salir' %}">
-              {% csrf_token %}
-              <button type="submit" class="nav-link btn btn-link">Salir</button>
-            </form>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle text-nowrap{% if request.resolver_match.app_name == 'api' %} active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">{{ user.get_full_name|default:user.get_username }}</a>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="{% url 'api:tokens' %}">Tokens de API</a></li>
+              {% if user.has_usable_password %}
+                <li><a class="dropdown-item" href="{% url 'cuentas:cambiar_clave' %}">Cambiar contraseña</a></li>
+              {% endif %}
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <form method="post" action="{% url 'cuentas:salir' %}">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item">Salir</button>
+                </form>
+              </li>
+            </ul>
           </li>
         </ul>
       </div>

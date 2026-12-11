@@ -5,7 +5,7 @@ mismos permisos por ámbito que la web: cada token ve exactamente lo que su due�
 
 ## Autenticación
 
-1. Entrar al sistema y abrir **Tokens de API** (menú superior derecho).
+1. Entrar al sistema y abrir **Tokens de API**, en el menú con su nombre (arriba a la derecha).
 2. Crear un token con un nombre que indique su uso. **Se muestra una sola vez**: copiarlo y
    guardarlo como una contraseña.
 3. Enviarlo en cada petición:
