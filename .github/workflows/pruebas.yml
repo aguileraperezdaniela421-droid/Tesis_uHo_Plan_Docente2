@@ -28,7 +28,12 @@ jobs:
       - name: Migraciones al día
         run: python manage.py makemigrations --check --dry-run
       - name: Pruebas
-        run: python manage.py test --parallel 1
+        run: |
+          set -o pipefail
+          python manage.py test --parallel 1 2>&1 | tee resultado.txt
+      - name: Resumen de fallos
+        if: failure()
+        run: python .github/resumen_fallos.py resultado.txt
 
   postgresql:
     name: PostgreSQL 16 (producción)
@@ -66,4 +71,9 @@ jobs:
       - name: Estáticos como en producción
         run: python manage.py collectstatic --noinput
       - name: Pruebas
-        run: python manage.py test --parallel 1
+        run: |
+          set -o pipefail
+          python manage.py test --parallel 1 2>&1 | tee resultado.txt
+      - name: Resumen de fallos
+        if: failure()
+        run: python .github/resumen_fallos.py resultado.txt
