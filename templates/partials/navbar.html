@@ -72,6 +72,9 @@
           {% endif %}
         </ul>
         <ul class="navbar-nav align-items-xl-center">
+          <li class="nav-item">
+            <a class="nav-link{% if request.resolver_match.app_name == 'notificaciones' %} active{% endif %}" href="{% url 'notificaciones:lista' %}">Avisos{% if avisos_sin_leer %} <span class="badge rounded-pill text-bg-warning">{{ avisos_sin_leer }}<span class="visually-hidden"> sin leer</span></span>{% endif %}</a>
+          </li>
           <li class="nav-item"><span class="navbar-text me-xl-3">{{ user.get_full_name|default:user.get_username }}</span></li>
           {% if user.has_usable_password %}
             <li class="nav-item"><a class="nav-link" href="{% url 'cuentas:cambiar_clave' %}">Cambiar contraseña</a></li>
