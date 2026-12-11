@@ -7,6 +7,7 @@ from io import StringIO
 from pathlib import Path
 
 from django.core.management import call_command
+from django.db import connection
 from django.test import TransactionTestCase, override_settings
 
 from cuentas.models import Usuario
@@ -41,6 +42,11 @@ class RespaldarTests(TransactionTestCase):
         with zipfile.ZipFile(archivos[0]) as comprimido:
             nombres = comprimido.namelist()
             self.assertIn('media/evidencias/acta.pdf', nombres)
+            if connection.vendor == 'postgresql':
+                # Volcado de pg_dump en formato propio: empieza por la firma PGDMP.
+                self.assertIn('base.dump', nombres)
+                self.assertTrue(comprimido.read('base.dump').startswith(b'PGDMP'))
+                return
             self.assertIn('base.sqlite3', nombres)
             comprimido.extract('base.sqlite3', self.carpeta.name)
         base = sqlite3.connect(Path(self.carpeta.name) / 'base.sqlite3')
