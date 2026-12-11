@@ -139,6 +139,16 @@ def _pie(canvas, documento):
     canvas.restoreState()
 
 
+def _anchos(tabla, disponible):
+    """Reparte el ancho según lo largo del contenido (entre 11 y 40 caracteres por columna)."""
+    pesos = []
+    for indice, titulo in enumerate(tabla.encabezados):
+        largos = [len(_texto(f[indice])) for f in tabla.filas if len(f) > indice]
+        pesos.append(min(max([len(str(titulo)) * 0.7, *largos, 11]), 40))
+    total = sum(pesos)
+    return [disponible * peso / total for peso in pesos]
+
+
 def a_pdf(titulo, subtitulo, tablas, notas=()):
     salida = BytesIO()
     documento = SimpleDocTemplate(
@@ -169,7 +179,7 @@ def a_pdf(titulo, subtitulo, tablas, notas=()):
         ]
         if len(filas) == 1:
             filas.append([Paragraph('Sin datos.', estilos['celda'])] + [''] * (len(tabla.encabezados) - 1))
-        anchos = [disponible / len(tabla.encabezados)] * len(tabla.encabezados)
+        anchos = _anchos(tabla, disponible)
         cuerpo = LongTable(filas, colWidths=anchos, repeatRows=1)
         cuerpo.setStyle(TableStyle([
             ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor(f'#{AZUL}')),

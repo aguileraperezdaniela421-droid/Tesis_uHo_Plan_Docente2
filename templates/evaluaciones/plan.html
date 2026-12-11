@@ -4,7 +4,10 @@
 
 {% block contenido %}
   {% url 'planes:detalle' plan.pk as url_plan %}
-  <h1 class="h3 titulo-uho mb-1">Evaluaciones del plan {{ plan.curso }}</h1>
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+    <h1 class="h3 titulo-uho mb-0">Evaluaciones del plan {{ plan.curso }}</h1>
+    {% include "reportes/_exportar.html" with ruta="reportes:evaluaciones" pk=plan.pk %}
+  </div>
   <p class="text-secondary">{{ plan.profesor.nombre_visible }} · {{ plan.departamento }} · Evalúa: {{ evaluador.nombre_visible|default:"sin responsable definido" }}</p>
 
   {% for fila in filas %}

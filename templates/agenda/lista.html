@@ -14,6 +14,7 @@
           <input type="month" name="mes" value="{{ mes|date:'Y-m' }}" class="form-control" aria-label="Mes">
           {% include "partials/botones.html" with tipo="primario" texto="Ver" only %}
         </form>
+        {% include "reportes/_exportar.html" with ruta="reportes:agenda" pk=plan.pk %}
         {% if puede_escribir %}
           {% url 'agenda:crear' plan.pk as url_crear %}
           {% include "partials/botones.html" with tipo="guardar" url=url_crear texto="Nueva tarea" only %}

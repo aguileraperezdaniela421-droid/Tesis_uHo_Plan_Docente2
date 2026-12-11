@@ -1,4 +1,9 @@
+from datetime import date
+
 from django.contrib.auth.mixins import UserPassesTestMixin
+from django.http import Http404
+from django.shortcuts import get_object_or_404
+from django.views import View
 from django.db.models import Sum
 from django.views.generic import ListView, TemplateView
 
@@ -11,6 +16,10 @@ from planes.models import ActividadPlan
 from seguimiento.servicios import porcentaje, ultimos_avances
 
 from catalogos.models import CursoAcademico
+from planes.permisos import planes_visibles
+
+from . import informes
+from .exportar import TIPOS, a_pdf, a_xlsx, descarga
 
 from .forms import BusquedaActividadesForm, BusquedaPlanesForm, curso_por_defecto
 
@@ -97,3 +106,59 @@ class TableroView(ConsultaMixin, TemplateView):
         return super().get_context_data(
             datos=datos, cursos=CursoAcademico.objects.all(), curso=curso, **kwargs
         )
+
+
+def exportar(titulo, subtitulo, tablas, notas, nombre, formato):
+    if formato == 'pdf':
+        return descarga(a_pdf(titulo, subtitulo, tablas, notas), nombre, formato)
+    return descarga(a_xlsx(tablas), nombre, formato)
+
+
+def _fecha(texto):
+    try:
+        return date.fromisoformat(texto) if texto else None
+    except ValueError:
+        return None
+
+
+class InformePlanMixin(View):
+    """Informes de un plan: los descarga quien puede ver ese plan."""
+
+    informe = None
+    prefijo = ''
+
+    def get(self, request, pk, formato):
+        if formato not in TIPOS:
+            raise Http404
+        plan = get_object_or_404(
+            planes_visibles(request.user).select_related(
+                'profesor', 'curso', 'departamento__facultad'
+            ),
+            pk=pk,
+        )
+        titulo, subtitulo, tablas, notas = self.contenido(plan)
+        nombre = f'{self.prefijo} {plan.curso} {plan.profesor.get_username()}'
+        return exportar(titulo, subtitulo, tablas, notas, nombre, formato)
+
+
+class InformePlanView(InformePlanMixin):
+    prefijo = 'plan'
+
+    def contenido(self, plan):
+        return informes.informe_plan(plan)
+
+
+class InformeAgendaView(InformePlanMixin):
+    prefijo = 'agenda'
+
+    def contenido(self, plan):
+        return informes.informe_agenda(
+            plan, _fecha(self.request.GET.get('desde')), _fecha(self.request.GET.get('hasta'))
+        )
+
+
+class InformeEvaluacionesView(InformePlanMixin):
+    prefijo = 'evaluaciones'
+
+    def contenido(self, plan):
+        return informes.informe_evaluaciones(plan)

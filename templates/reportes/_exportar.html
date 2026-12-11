@@ -1,0 +1,5 @@
+{% comment %}Uso: {% include "reportes/_exportar.html" with ruta="reportes:plan" pk=plan.pk %}{% endcomment %}
+<div class="btn-group btn-group-sm" role="group" aria-label="Exportar">
+  <a class="btn btn-outline-uho" href="{% url ruta pk 'pdf' %}{{ consulta }}">PDF</a>
+  <a class="btn btn-outline-uho" href="{% url ruta pk 'xlsx' %}{{ consulta }}">Excel</a>
+</div>

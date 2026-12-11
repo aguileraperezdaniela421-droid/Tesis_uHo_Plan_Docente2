@@ -9,6 +9,8 @@
       {% if agenda_abierta %}<a class="small" href="{% url 'agenda:plan' plan.pk %}">Ver la agenda</a> · <a class="small" href="{% url 'seguimiento:plan' plan.pk %}">Ver el seguimiento</a> · <a class="small" href="{% url 'evaluaciones:plan' plan.pk %}">Evaluaciones</a>{% endif %}
       <div class="text-secondary">{{ plan.profesor.nombre_visible }} · {{ plan.departamento }}</div>
     </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      {% include "reportes/_exportar.html" with ruta="reportes:plan" pk=plan.pk %}
     {% if puede_editar %}
       <div class="d-flex gap-2">
         {% url 'planes:copiar' plan.pk as url_copiar %}
@@ -17,6 +19,7 @@
         {% include "partials/botones.html" with tipo="guardar" url=url_actividad texto="Añadir actividad" only %}
       </div>
     {% endif %}
+    </div>
   </div>
 
   {% include "planes/_circuito.html" %}
