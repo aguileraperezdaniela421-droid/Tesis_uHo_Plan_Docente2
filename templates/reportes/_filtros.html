@@ -1,0 +1,20 @@
+{% load uho %}
+{% comment %}Formulario de filtros en una fila sobre los resultados.{% endcomment %}
+<form method="get" class="card tarjeta-uho mb-3" novalidate>
+  <div class="card-body">
+    {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+    <div class="row g-2 align-items-end">
+      {% for field in form %}
+        <div class="col-6 col-md-4 col-xl-2">
+          <label class="form-label small mb-1" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field|control }}
+          {% if field.errors %}<div class="invalid-feedback d-block">{{ field.errors|join:" " }}</div>{% endif %}
+        </div>
+      {% endfor %}
+      <div class="col-12 col-xl-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Buscar</button>
+        <a class="btn btn-outline-uho" href="{{ request.path }}">Limpiar</a>
+      </div>
+    </div>
+  </div>
+</form>

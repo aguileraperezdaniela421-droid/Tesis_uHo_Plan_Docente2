@@ -60,6 +60,19 @@ def departamentos_visibles(usuario):
     )
 
 
+def consulta_ambito(usuario):
+    """Quien consulta planes de otros: Superadmin, directivos, jefes y responsables."""
+    if not _activo(usuario):
+        return False
+    return (
+        usuario.is_superuser
+        or usuario.asignaciones.vigentes().filter(rol=Rol.DIRECTIVO).exists()
+        or Jefatura.objects.vigentes().filter(usuario=usuario).exists()
+        or usuario.facultades_a_cargo.vigentes().exists()
+        or usuario.sedes_a_cargo.vigentes().exists()
+    )
+
+
 def roles_de(usuario):
     """Nombres de los roles vigentes de un usuario."""
     if not _activo(usuario):

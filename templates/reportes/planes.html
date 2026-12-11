@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block titulo %}Buscar planes{% endblock %}
+
+{% block contenido %}
+  <h1 class="h3 titulo-uho mb-3">Buscar planes</h1>
+  {% include "reportes/_filtros.html" %}
+  <div class="card tarjeta-uho">
+    <div class="table-responsive">
+      <table class="table table-uho table-hover align-middle mb-0">
+        <thead><tr><th>Profesor</th><th>Departamento</th><th>Curso</th><th>Estado</th><th>Horas previstas</th><th style="width: 18%">Avance</th><th></th></tr></thead>
+        <tbody>
+          {% for plan in planes %}
+            <tr>
+              <td>{{ plan.profesor.nombre_visible }}</td>
+              <td>{{ plan.departamento }}<div class="small text-secondary">{{ plan.departamento.facultad }}</div></td>
+              <td>{{ plan.curso }}</td>
+              <td>{% include "partials/estado_plan.html" %}</td>
+              <td>{{ plan.horas|default:"0" }}</td>
+              <td>{% include "seguimiento/_barra.html" with valor=plan.avance only %}</td>
+              <td class="text-end"><a class="btn btn-sm btn-outline-uho" href="{% url 'planes:detalle' plan.pk %}">Abrir</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-center text-secondary py-4">No hay planes que coincidan.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "reportes/_paginas.html" %}
+{% endblock %}

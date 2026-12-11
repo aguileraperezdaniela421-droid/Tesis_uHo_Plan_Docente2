@@ -11,5 +11,6 @@ urlpatterns = [
     path('seguimiento/', include('seguimiento.urls')),
     path('evaluaciones/', include('evaluaciones.urls')),
     path('avisos/', include('notificaciones.urls')),
+    path('consultas/', include('reportes.urls')),
     path('', include('core.urls')),
 ]

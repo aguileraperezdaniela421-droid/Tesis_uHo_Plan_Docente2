@@ -29,6 +29,16 @@
               <a class="nav-link{% if request.resolver_match.view_name == 'planes:bandeja' %} active{% endif %}" href="{% url 'planes:bandeja' %}">Revisión</a>
             </li>
           {% endif %}
+          {% if consulta_ambito %}
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle{% if request.resolver_match.app_name == 'reportes' %} active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Consultas</a>
+              <ul class="dropdown-menu">
+                <li><a class="dropdown-item" href="{% url 'reportes:tablero' %}">Tablero</a></li>
+                <li><a class="dropdown-item" href="{% url 'reportes:planes' %}">Buscar planes</a></li>
+                <li><a class="dropdown-item" href="{% url 'reportes:actividades' %}">Buscar actividades</a></li>
+              </ul>
+            </li>
+          {% endif %}
           {% if es_administrador %}
             <li class="nav-item dropdown">
               <a class="nav-link dropdown-toggle{% if request.resolver_match.app_name == 'estructura' %} active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Estructura</a>

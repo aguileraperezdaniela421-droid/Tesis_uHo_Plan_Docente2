@@ -12,6 +12,7 @@ def roles(request):
     return {
         'revisa_planes': revisa,
         'es_administrador': permisos.es_administrador(request.user),
+        'consulta_ambito': permisos.consulta_ambito(request.user),
         'es_profesor': es_profesor,
         'tiene_planes': request.user.is_authenticated
         and (es_profesor or request.user.planes.exists()),
