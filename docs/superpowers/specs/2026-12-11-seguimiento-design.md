@@ -1,6 +1,6 @@
 # Seguimiento de avances (módulo 12) — Diseño
 
-Pendiente de aprobación (11/12/2026). Cubre RF-20, RF-49 y RF-50.
+Aprobado el 11/12/2026. Cubre RF-20, RF-49 y RF-50.
 
 ## Intención
 
