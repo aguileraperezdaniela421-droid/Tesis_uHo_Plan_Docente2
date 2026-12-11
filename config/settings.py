@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     'agenda',
     'seguimiento',
     'evaluaciones',
+    'notificaciones',
 ]
 
 MIDDLEWARE = [
@@ -117,6 +118,19 @@ AUTHENTICATION_BACKENDS = [
 LOGIN_URL = 'cuentas:entrar'
 LOGIN_REDIRECT_URL = 'core:inicio'
 LOGOUT_REDIRECT_URL = 'cuentas:entrar'
+# Correo institucional (ver docs/notificaciones.md). Desactivado: solo avisos internos.
+CORREO_ACTIVO = os.environ.get('CORREO_ACTIVO', 'False').lower() == 'true'
+EMAIL_HOST = os.environ.get('CORREO_SERVIDOR', 'localhost')
+EMAIL_PORT = int(os.environ.get('CORREO_PUERTO', '25'))
+EMAIL_HOST_USER = os.environ.get('CORREO_USUARIO', '')
+EMAIL_HOST_PASSWORD = os.environ.get('CORREO_CLAVE', '')
+EMAIL_USE_TLS = os.environ.get('CORREO_TLS', 'False').lower() == 'true'
+EMAIL_USE_SSL = os.environ.get('CORREO_SSL', 'False').lower() == 'true'
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = os.environ.get('CORREO_REMITENTE', 'PlanDocente <plandocente@localhost>')
+# Dirección pública del sistema, para los enlaces de los correos.
+SITIO_URL = os.environ.get('SITIO_URL', 'http://localhost:8000')
+
 LOGIN_MAX_INTENTOS = int(os.environ.get('LOGIN_MAX_INTENTOS', '5'))
 LOGIN_BLOQUEO_MINUTOS = int(os.environ.get('LOGIN_BLOQUEO_MINUTOS', '15'))
 
