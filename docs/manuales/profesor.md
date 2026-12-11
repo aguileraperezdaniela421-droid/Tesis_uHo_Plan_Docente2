@@ -19,7 +19,7 @@ aprueba y evalúa el responsable de su facultad.
 
 ## 1. Crear el plan
 
-1. Menú **Mis planes → Crear mi plan anual**.
+1. Menú **Mis planes → Crear plan**.
 2. Elija el **curso académico** (por ejemplo, 2026-2027) y pulse **Guardar**.
 
 El plan se crea como **borrador**, con las actividades sugeridas de la plantilla de su categoría
