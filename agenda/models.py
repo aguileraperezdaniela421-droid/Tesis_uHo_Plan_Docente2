@@ -62,6 +62,11 @@ class TareaDiaria(models.Model):
                 errores['fecha'] = (
                     f'Debe estar entre el {curso.inicio:%d/%m/%Y} y el {curso.fin:%d/%m/%Y}.'
                 )
+        if self.fecha and self.plan_id and 'fecha' not in errores:
+            from evaluaciones.flujo import MENSAJE_EVALUADO, semestre_evaluado
+
+            if semestre_evaluado(self.plan, self.fecha):
+                errores['fecha'] = MENSAJE_EVALUADO
         if self.fecha and self.plan_id and self.horas is not None and 'fecha' not in errores:
             otras = (
                 TareaDiaria.objects.filter(plan__profesor=self.plan.profesor_id, fecha=self.fecha)

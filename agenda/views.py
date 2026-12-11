@@ -12,6 +12,7 @@ from django.views import View
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from catalogos.models import Configuracion
+from evaluaciones.flujo import MENSAJE_EVALUADO, semestre_evaluado
 from planes.models import ActividadPlan, Plan
 
 from . import permisos, servicios
@@ -200,6 +201,9 @@ class MiTareaMixin(TareaEscrituraMixin):
         tarea = get_object_or_404(TareaDiaria, pk=kwargs['pk'])
         self.plan = _plan_consultable(request.user, tarea.plan_id)
         _exigir_escritura(request.user, self.plan)
+        if semestre_evaluado(self.plan, tarea.fecha):
+            messages.error(request, MENSAJE_EVALUADO)
+            return redirect('agenda:tarea', pk=tarea.pk)
         return super().dispatch(request, *args, **kwargs)
 
 

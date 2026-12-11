@@ -47,6 +47,11 @@ class AvanceActividad(Inmutable):
                 errores['fecha'] = (
                     f'Debe estar entre el {curso.inicio:%d/%m/%Y} y el {curso.fin:%d/%m/%Y}.'
                 )
+        if self.fecha and self.actividad_id and 'fecha' not in errores:
+            from evaluaciones.flujo import MENSAJE_EVALUADO, semestre_evaluado
+
+            if semestre_evaluado(self.actividad.plan, self.fecha):
+                errores['fecha'] = MENSAJE_EVALUADO
         meta = self.actividad.meta_cantidad if self.actividad_id else None
         if meta is not None:
             if self.cantidad is None:

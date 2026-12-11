@@ -15,6 +15,9 @@ from seguimiento.servicios import resumen_plan
 from .models import Autoevaluacion, CierreAnual, EvaluacionParcial
 
 
+MENSAJE_EVALUADO = 'Ese semestre ya fue evaluado: no admite cambios.'
+
+
 def plazo_abierto(semestre, hoy=None):
     hoy = hoy or timezone.localdate()
     return semestre.evaluacion_apertura <= hoy <= semestre.evaluacion_cierre
