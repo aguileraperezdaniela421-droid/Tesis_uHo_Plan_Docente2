@@ -7,3 +7,7 @@ staticfiles/
 media/
 *.log
 .claude/
+
+# Base y archivos de la demostracion para las capturas de los manuales.
+demo.sqlite3
+media-demo/

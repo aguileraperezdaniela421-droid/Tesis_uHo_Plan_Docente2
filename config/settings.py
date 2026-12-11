@@ -99,7 +99,8 @@ else:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
+            # SQLITE_ARCHIVO permite usar otra base, por ejemplo la de demostración.
+            'NAME': os.environ.get('SQLITE_ARCHIVO') or BASE_DIR / 'db.sqlite3',
         }
     }
 
