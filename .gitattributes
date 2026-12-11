@@ -7,3 +7,5 @@ static/vendor/** -text
 *.xlsx binary
 *.docx binary
 *.pptx binary
+# Los archivos de Linux conservan sus saltos de linea aunque se copien desde Windows.
+despliegue/linux/** text eol=lf
