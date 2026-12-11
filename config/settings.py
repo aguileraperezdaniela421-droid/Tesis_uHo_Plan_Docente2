@@ -156,6 +156,10 @@ if os.environ.get('DJANGO_HTTPS', 'False').lower() == 'true':
     SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SEGUNDOS', '3600'))
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
+# HSTS para todos los subdominios afectaría a otros sistemas de uho.edu.cu, y la lista de precarga
+# de los navegadores no aplica a una intranet: se descartan a propósito.
+SILENCED_SYSTEM_CHECKS = ['security.W005', 'security.W021']
+
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
@@ -184,7 +188,25 @@ STORAGES = {
 }
 
 MEDIA_URL = 'media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+# Evidencias e importaciones. En producción conviene guardarlas fuera de la carpeta del código.
+MEDIA_ROOT = Path(os.environ.get('MEDIA_RAIZ') or BASE_DIR / 'media')
+
+# Registro de errores: siempre en la consola y, si se indica LOG_ARCHIVO, en un archivo rotativo
+# (5 archivos de 5 MB). En Windows es la única forma de conservarlos.
+LOG_ARCHIVO = os.environ.get('LOG_ARCHIVO', '')
+_MANEJADORES = {'consola': {'class': 'logging.StreamHandler', 'formatter': 'simple'}}
+if LOG_ARCHIVO:
+    _MANEJADORES['archivo'] = {
+        'class': 'logging.handlers.RotatingFileHandler', 'filename': LOG_ARCHIVO,
+        'maxBytes': 5 * 1024 * 1024, 'backupCount': 5, 'encoding': 'utf-8', 'formatter': 'simple',
+    }
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'simple': {'format': '{asctime} {levelname} {name}: {message}', 'style': '{'}},
+    'handlers': _MANEJADORES,
+    'root': {'handlers': list(_MANEJADORES), 'level': 'WARNING'},
+}
 
 # Bootstrap llama "danger" a lo que Django llama "error".
 MESSAGE_TAGS = {messages.DEBUG: 'secondary', messages.ERROR: 'danger'}
