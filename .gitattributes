@@ -1,3 +1,7 @@
-* text=auto
-static/vendor/** -text
+# Archivos binarios: Git no debe cambiar sus saltos de linea.
+*.pdf binary
 *.png binary
+*.jpg binary
+*.xlsx binary
+*.docx binary
+*.pptx binary
