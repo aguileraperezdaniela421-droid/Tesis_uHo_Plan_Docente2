@@ -11,3 +11,7 @@ media/
 # Base y archivos de la demostracion para las capturas de los manuales.
 demo.sqlite3
 media-demo/
+
+# Registros y respaldos locales.
+registros/
+respaldos/

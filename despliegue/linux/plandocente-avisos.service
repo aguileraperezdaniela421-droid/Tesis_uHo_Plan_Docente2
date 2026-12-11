@@ -1,0 +1,9 @@
+# Avisos diarios de plazos y atrasos. Lo lanza plandocente-avisos.timer.
+[Unit]
+Description=UHo PlanDocente: avisos diarios
+
+[Service]
+Type=oneshot
+User=plandocente
+WorkingDirectory=/opt/plandocente
+ExecStart=/opt/plandocente/.venv/bin/python manage.py enviar_avisos

@@ -1,0 +1,9 @@
+[Unit]
+Description=UHo PlanDocente: avisos diarios a las 7:00
+
+[Timer]
+OnCalendar=*-*-* 07:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

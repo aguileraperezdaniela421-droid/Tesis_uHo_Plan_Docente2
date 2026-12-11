@@ -1,0 +1,14 @@
+# Caddy delante de waitress: HTTPS con el certificado de la universidad.
+# Ajustar el nombre del servidor y las rutas del certificado. Ver docs/despliegue.md, "Windows".
+# Caddy redirige solo de HTTP a HTTPS y envía X-Forwarded-For y X-Forwarded-Proto.
+
+plandocente.uho.edu.cu {
+	tls C:/PlanDocente/certificados/plandocente.crt C:/PlanDocente/certificados/plandocente.key
+
+	# Evidencias de hasta 10 MB e importaciones de hasta 5 MB.
+	request_body {
+		max_size 12MB
+	}
+
+	reverse_proxy 127.0.0.1:8000
+}

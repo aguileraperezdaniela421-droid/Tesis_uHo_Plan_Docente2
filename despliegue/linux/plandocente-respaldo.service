@@ -1,0 +1,9 @@
+# Copia de seguridad diaria. La lanza plandocente-respaldo.timer.
+[Unit]
+Description=UHo PlanDocente: copia de seguridad
+
+[Service]
+Type=oneshot
+User=plandocente
+WorkingDirectory=/opt/plandocente
+ExecStart=/opt/plandocente/.venv/bin/python manage.py respaldar
