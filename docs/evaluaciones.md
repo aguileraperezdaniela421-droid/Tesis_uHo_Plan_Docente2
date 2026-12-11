@@ -48,9 +48,15 @@ Nadie evalúa su propio plan. Si cambia el jefe, evalúa quien esté vigente ese
 
 ## Bloqueos
 
-- Un semestre evaluado no admite tareas ni avances nuevos con fecha dentro de él, ni editar o
-  borrar sus tareas.
-- Tras el cierre anual, la agenda y el seguimiento del plan quedan en **solo lectura**.
+- Un semestre evaluado no admite tareas ni avances con fecha **hasta el día de la evaluación**,
+  ni editar o borrar esas tareas, ni añadir o borrar sus evidencias. Si se evalúa antes de que
+  termine el semestre, los días posteriores siguen abiertos.
+- Las evidencias de una actividad completa que ya existían al evaluar no se pueden borrar; sí se
+  pueden añadir otras nuevas.
+- Tras el cierre anual, la agenda y el seguimiento del plan quedan en **solo lectura**, y el plan
+  ya no admite solicitar ni autorizar modificaciones.
+- El avance que se guarda con cada evaluación se calcula sobre la **versión aprobada vigente**,
+  aunque haya una modificación en curso.
 
 ## Pantallas
 

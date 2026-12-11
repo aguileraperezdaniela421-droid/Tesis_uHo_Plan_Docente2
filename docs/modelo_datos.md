@@ -692,6 +692,7 @@ Tabla `seguimiento_avanceactividad`.
 | `fecha` | Fecha | Sí | Fecha. |
 | `estado` | Texto (12) | Sí | Estado. Valores: No iniciada, En proceso, Cumplida. |
 | `cantidad` | Decimal (8,1) | No | Cantidad lograda. |
+| `meta_cantidad` | Decimal (8,1) | No | Cantidad meta vigente. |
 | `comentario` | Texto largo | Sí | Comentario. |
 | `autor` | → Usuario | Sí | Autor. |
 | `creado` | Fecha y hora | No | Creado. Automática al crear. |

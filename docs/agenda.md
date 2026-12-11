@@ -6,7 +6,9 @@ RF-46, RF-47 y RF-48.
 ## Cuándo se abre
 
 La agenda de un plan se abre cuando el plan tiene **al menos una versión aprobada**. Sigue abierta
-mientras se tramita una modificación autorizada, porque la versión aprobada continúa vigente.
+mientras se tramita una modificación autorizada, porque la versión aprobada continúa vigente: las
+tareas solo se registran en actividades de esa versión, no en las añadidas por la modificación
+hasta que se apruebe.
 
 ## Tareas diarias
 

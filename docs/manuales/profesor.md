@@ -82,7 +82,10 @@ Un plan aprobado no se edita directamente. Si necesita cambiarlo:
    revisión.
 3. Al aprobarse, se guarda una versión nueva. La anterior queda en el historial.
 
-Mientras tanto, su agenda sigue abierta con la versión aprobada vigente.
+Mientras tanto, su agenda sigue abierta con la **versión aprobada vigente**: las tareas y avances
+solo se registran en actividades ya aprobadas (las nuevas aparecen como *Pendiente de
+aprobación*), y el avance se sigue calculando con las horas y metas aprobadas hasta que se apruebe
+la modificación.
 
 ## 5. Agenda diaria
 
@@ -154,9 +157,9 @@ administración.
 Recibirá un aviso cuando el plazo esté por vencer y otro cuando su jefe registre la evaluación.
 En la misma pantalla verá el resultado, las observaciones y los acuerdos.
 
-> Cuando un semestre ya está evaluado, sus tareas y avances con fecha en ese semestre no se
-> pueden añadir, editar ni borrar. Después del cierre anual, la agenda y el seguimiento quedan
-> solo para consulta.
+> Cuando un semestre ya está evaluado, las tareas, avances y evidencias con fecha hasta el día de
+> la evaluación no se pueden añadir, editar ni borrar. Después del cierre anual, la agenda y el
+> seguimiento quedan solo para consulta y el plan ya no admite modificaciones.
 
 ## 8. Exportar su información
 

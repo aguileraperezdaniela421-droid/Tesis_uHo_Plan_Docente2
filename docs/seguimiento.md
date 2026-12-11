@@ -19,7 +19,7 @@ modificación autorizada.
 |---|---|
 | Fecha | Dentro del curso del plan y no futura. |
 | Estado | No iniciada, En proceso o Cumplida. |
-| Cantidad lograda | Solo si la actividad tiene cantidad meta, y entonces obligatoria. No negativa. Si alcanza la meta, el estado debe ser *Cumplida*. |
+| Cantidad lograda | Solo si la actividad tiene cantidad meta, y entonces obligatoria. No negativa. Si alcanza la meta, el estado debe ser *Cumplida*, y *Cumplida* exige alcanzarla. |
 | Comentario | Obligatorio. |
 
 - Los avances **no se modifican ni se borran**: una corrección es un registro nuevo. Quedan en la
@@ -31,7 +31,7 @@ modificación autorizada.
 
 | Nivel | Cómo se calcula |
 |---|---|
-| Actividad cuantitativa | Cantidad lograda ÷ cantidad meta, con un máximo del 100 %. |
+| Actividad cuantitativa | Cantidad lograda ÷ cantidad meta **vigente al registrar el avance**, con un máximo del 100 %. Si la meta cambia después, los avances anteriores conservan su porcentaje. |
 | Actividad cualitativa o sin cantidad | Por estado: No iniciada 0 %, En proceso 50 %, Cumplida 100 %. |
 | Actividad sin avances | 0 %. |
 | Dimensión y plan | Promedio de las actividades ponderado por las horas previstas; simple si todas tienen 0 h. Sin actividades: "Sin dato". |
@@ -54,3 +54,10 @@ seguimiento: corresponde a la evaluación.
   dimensión, con el total.
 - **Avance de una actividad** (`/seguimiento/actividades/<id>/`): estado actual, horas, historial
   y formulario de registro.
+
+## Versión aprobada vigente
+
+El avance (de cada actividad, por dimensión, del plan, en el tablero, los informes, la API y las
+evaluaciones) se calcula **siempre sobre la última versión aprobada**: durante una modificación
+aún no aprobada no cuentan las actividades nuevas, las borradas siguen contando con su avance, y
+valen las horas y metas aprobadas. Al aprobarse la modificación, pasa a valer la versión nueva.
