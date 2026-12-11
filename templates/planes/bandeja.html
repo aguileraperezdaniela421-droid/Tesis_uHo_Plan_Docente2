@@ -24,4 +24,26 @@
       </table>
     </div>
   </div>
+
+  <h2 class="h4 titulo-uho mt-4 mb-3">Evaluaciones pendientes</h2>
+  <div class="card tarjeta-uho">
+    <div class="table-responsive">
+      <table class="table table-uho table-hover align-middle mb-0">
+        <thead><tr><th>Profesor</th><th>Departamento</th><th>Curso</th><th>Pendiente</th><th></th></tr></thead>
+        <tbody>
+          {% for plan, pendiente, url in evaluaciones %}
+            <tr>
+              <td>{{ plan.profesor.nombre_visible }}</td>
+              <td>{{ plan.departamento }}</td>
+              <td>{{ plan.curso }}</td>
+              <td>{{ pendiente }}</td>
+              <td class="text-end"><a class="btn btn-sm btn-outline-uho" href="{{ url }}">Abrir</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-center text-secondary py-4">No tiene evaluaciones pendientes.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
 {% endblock %}

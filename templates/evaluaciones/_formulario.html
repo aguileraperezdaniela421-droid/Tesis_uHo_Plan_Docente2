@@ -1,0 +1,10 @@
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+  {% for field in form %}{% include "partials/form_field.html" with field=field %}{% endfor %}
+  <div class="d-flex gap-2">
+    {% include "partials/botones.html" with tipo="guardar" texto=texto_boton only %}
+    {% url 'evaluaciones:plan' plan.pk as url_panel %}
+    {% include "partials/botones.html" with tipo="secundario" url=url_panel texto="Cancelar" only %}
+  </div>
+</form>

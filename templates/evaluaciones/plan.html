@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block titulo %}Evaluaciones{% endblock %}
+
+{% block contenido %}
+  {% url 'planes:detalle' plan.pk as url_plan %}
+  <h1 class="h3 titulo-uho mb-1">Evaluaciones del plan {{ plan.curso }}</h1>
+  <p class="text-secondary">{{ plan.profesor.nombre_visible }} · {{ plan.departamento }} · Evalúa: {{ evaluador.nombre_visible|default:"sin responsable definido" }}</p>
+
+  {% for fila in filas %}
+    <div class="card tarjeta-uho mb-3">
+      <div class="card-header bg-white d-flex flex-wrap justify-content-between gap-2">
+        <h2 class="h6 titulo-uho mb-0">{{ fila.semestre.get_numero_display }}</h2>
+        <span class="small text-secondary">Plazo de evaluación: {{ fila.semestre.evaluacion_apertura|date:"d/m/Y" }} – {{ fila.semestre.evaluacion_cierre|date:"d/m/Y" }}</span>
+      </div>
+      <div class="card-body">
+        <div class="row g-4">
+          <div class="col-lg-6">
+            <h3 class="h6">Autoevaluación</h3>
+            {% if fila.autoevaluacion %}
+              <p class="small mb-1">{{ fila.autoevaluacion.valoracion|linebreaksbr }}</p>
+              {% if fila.autoevaluacion.dificultades %}<p class="small mb-1"><strong>Dificultades:</strong> {{ fila.autoevaluacion.dificultades|linebreaksbr }}</p>{% endif %}
+              <p class="small text-secondary">Actualizada el {{ fila.autoevaluacion.actualizada|date:"d/m/Y H:i" }}</p>
+            {% else %}
+              <p class="small text-secondary">Sin autoevaluación.</p>
+            {% endif %}
+            {% if fila.puede_autoevaluar %}
+              <a class="btn btn-sm btn-outline-uho" href="{% url 'evaluaciones:autoevaluar' plan.pk fila.semestre.numero %}">{% if fila.autoevaluacion %}Corregir{% else %}Autoevaluarme{% endif %}</a>
+            {% endif %}
+          </div>
+          <div class="col-lg-6">
+            <h3 class="h6">Evaluación del responsable</h3>
+            {% if fila.evaluacion %}
+              {% include "evaluaciones/_evaluacion.html" with e=fila.evaluacion %}
+            {% else %}
+              <p class="small text-secondary">Pendiente.</p>
+              {% if fila.puede_evaluar %}
+                <a class="btn btn-sm btn-uho" href="{% url 'evaluaciones:evaluar' plan.pk fila.semestre.numero %}">Evaluar</a>
+              {% endif %}
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="alert alert-warning">El curso {{ plan.curso }} aún no tiene semestres definidos.</div>
+  {% endfor %}
+
+  <div class="card tarjeta-uho mb-3"><div class="card-body">
+    <h2 class="h6 titulo-uho">Cierre anual</h2>
+    {% if cierre %}
+      {% include "evaluaciones/_evaluacion.html" with e=cierre %}
+    {% else %}
+      <p class="small text-secondary mb-2">Se registra cuando los dos semestres están evaluados. Después, la agenda y el seguimiento quedan en solo lectura.</p>
+      {% if puede_cerrar %}<a class="btn btn-sm btn-uho" href="{% url 'evaluaciones:cerrar' plan.pk %}">Registrar el cierre anual</a>{% endif %}
+    {% endif %}
+  </div></div>
+  {% include "partials/botones.html" with tipo="secundario" url=url_plan texto="Volver al plan" only %}
+{% endblock %}

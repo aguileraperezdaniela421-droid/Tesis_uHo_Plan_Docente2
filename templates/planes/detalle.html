@@ -6,7 +6,7 @@
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
       <h1 class="h3 titulo-uho mb-1">Plan {{ plan.curso }} {% include "partials/estado_plan.html" %}</h1>
-      {% if agenda_abierta %}<a class="small" href="{% url 'agenda:plan' plan.pk %}">Ver la agenda</a> · <a class="small" href="{% url 'seguimiento:plan' plan.pk %}">Ver el seguimiento</a>{% endif %}
+      {% if agenda_abierta %}<a class="small" href="{% url 'agenda:plan' plan.pk %}">Ver la agenda</a> · <a class="small" href="{% url 'seguimiento:plan' plan.pk %}">Ver el seguimiento</a> · <a class="small" href="{% url 'evaluaciones:plan' plan.pk %}">Evaluaciones</a>{% endif %}
       <div class="text-secondary">{{ plan.profesor.nombre_visible }} · {{ plan.departamento }}</div>
     </div>
     {% if puede_editar %}
@@ -59,7 +59,7 @@
               <td>{{ actividad.nombre_indicador|default:"—" }}{% if actividad.meta %}<div class="small text-secondary">Meta: {{ actividad.meta }}</div>{% endif %}{% if actividad.meta_cantidad is not None %}<div class="small text-secondary">Cantidad meta: {{ actividad.meta_cantidad|floatformat:"-1" }}</div>{% endif %}</td>
               <td>{{ actividad.horas_previstas }}</td>
               <td>{{ actividad.ejecutadas|default:"0" }}{% if agenda_abierta %}<div class="small"><a href="{% url 'agenda:evidencias_actividad' actividad.pk %}">Evidencias</a></div>{% endif %}</td>
-              <td style="min-width: 8rem">{% if agenda_abierta %}{% include "seguimiento/_barra.html" with valor=actividad.avance only %}<div class="small"><a href="{% url 'seguimiento:actividad' actividad.pk %}">{% if plan.profesor_id == request.user.pk %}Registrar avance{% else %}Historial{% endif %}</a></div>{% else %}—{% endif %}</td>
+              <td style="min-width: 8rem">{% if agenda_abierta %}{% include "seguimiento/_barra.html" with valor=actividad.avance only %}<div class="small"><a href="{% url 'seguimiento:actividad' actividad.pk %}">{% if puede_registrar %}Registrar avance{% else %}Historial{% endif %}</a></div>{% else %}—{% endif %}</td>
               <td class="text-nowrap">{{ actividad.fecha_limite|date:"d/m/Y" }}</td>
               {% if puede_editar %}
                 <td class="text-end text-nowrap">

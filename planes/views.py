@@ -18,6 +18,8 @@ from django.views.generic import (
     UpdateView,
 )
 
+from agenda.permisos import puede_escribir
+from evaluaciones.servicios import pendientes
 from seguimiento.servicios import resumen_plan
 
 from . import flujo, servicios
@@ -105,6 +107,7 @@ class PlanDetalleView(DetailView):
             horas_por_dimension=sorted(horas.items()),
             horas_total=sum(horas.values()),
             avance_total=avance_total,
+            puede_registrar=puede_escribir(self.request.user, self.object),
             # La agenda se abre con la primera versión aprobada (ver agenda.permisos).
             agenda_abierta=self.object.versiones.exists(),
             **_acciones(self.object, self.request.user),
@@ -253,12 +256,15 @@ class BandejaView(ListView):
             .filter(Q(estado=Plan.Estado.REVISION) | Q(modificacion_solicitada=True))
             .select_related('curso', 'departamento__facultad', 'profesor')
         )
-        pendientes = []
+        lista = []
         for plan in candidatos:
             persona = flujo.aprobador(plan)
             if persona and persona.pk == self.request.user.pk:
-                pendientes.append(plan)
-        return pendientes
+                lista.append(plan)
+        return lista
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(evaluaciones=pendientes(self.request.user), **kwargs)
 
 
 class VersionView(DetailView):

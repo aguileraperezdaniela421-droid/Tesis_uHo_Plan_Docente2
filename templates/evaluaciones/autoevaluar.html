@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block titulo %}Autoevaluación{% endblock %}
+
+{% block contenido %}
+  <h1 class="h3 titulo-uho mb-1">Autoevaluación del {{ semestre.get_numero_display|lower }}</h1>
+  <p class="text-secondary">Plan {{ plan.curso }} · Plazo: {{ semestre.evaluacion_apertura|date:"d/m/Y" }} – {{ semestre.evaluacion_cierre|date:"d/m/Y" }}. Puede corregirla hasta que el responsable evalúe el semestre.</p>
+  <div class="card tarjeta-uho"><div class="card-body">
+    {% include "evaluaciones/_formulario.html" with texto_boton="Guardar autoevaluación" %}
+  </div></div>
+{% endblock %}

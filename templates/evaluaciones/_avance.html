@@ -1,0 +1,14 @@
+<div class="card tarjeta-uho mb-3">
+  <div class="card-body pb-0"><h2 class="h6 titulo-uho">Avance del plan (referencia)</h2></div>
+  <div class="table-responsive">
+    <table class="table table-uho align-middle mb-0">
+      <thead><tr><th>Dimensión</th><th>Horas previstas</th><th>Ejecutadas</th><th style="width: 35%">Avance</th></tr></thead>
+      <tbody>
+        {% for fila in filas %}
+          <tr><td>{{ fila.nombre }}</td><td>{{ fila.previstas }}</td><td>{{ fila.ejecutadas }}</td><td>{% include "seguimiento/_barra.html" with valor=fila.avance only %}</td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot><tr class="fw-semibold"><td colspan="3">Total del plan</td><td>{% include "seguimiento/_barra.html" with valor=avance_total only %}</td></tr></tfoot>
+    </table>
+  </div>
+</div>

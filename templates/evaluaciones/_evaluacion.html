@@ -1,0 +1,9 @@
+{% comment %}Muestra una evaluación parcial o un cierre: {% include "evaluaciones/_evaluacion.html" with e=evaluacion %}{% endcomment %}
+<dl class="row small mb-0">
+  <dt class="col-sm-4">Resultado</dt><dd class="col-sm-8"><span class="badge text-bg-primary">{{ e.resultado }}</span>{% if e.fuera_de_plazo %} <span class="badge text-bg-warning">Fuera de plazo</span>{% endif %}</dd>
+  <dt class="col-sm-4">Observaciones</dt><dd class="col-sm-8">{{ e.observaciones|linebreaksbr }}</dd>
+  {% if e.acuerdos %}<dt class="col-sm-4">Acuerdos</dt><dd class="col-sm-8">{{ e.acuerdos|linebreaksbr }}</dd>{% endif %}
+  <dt class="col-sm-4">Avance al evaluar</dt><dd class="col-sm-8">{% if e.avance is None %}—{% else %}{{ e.avance|floatformat:0 }} %{% endif %}</dd>
+  <dt class="col-sm-4">Versión evaluada</dt><dd class="col-sm-8"><a href="{% url 'planes:version' e.version.pk %}">Versión {{ e.version.numero }}</a></dd>
+  <dt class="col-sm-4">Evaluó</dt><dd class="col-sm-8">{{ e.evaluador.nombre_visible }} · {{ e.fecha|date:"d/m/Y H:i" }}</dd>
+</dl>

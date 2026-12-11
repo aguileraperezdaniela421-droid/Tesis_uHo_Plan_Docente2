@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block titulo %}Evaluar{% endblock %}
+
+{% block contenido %}
+  <h1 class="h3 titulo-uho mb-1">Evaluación del {{ semestre.get_numero_display|lower }}</h1>
+  <p class="text-secondary">{{ plan.profesor.nombre_visible }} · Plan {{ plan.curso }} · <a href="{% url 'planes:detalle' plan.pk %}">Ver el plan</a> · <a href="{% url 'agenda:plan' plan.pk %}">Ver la agenda</a></p>
+  {% if fuera_de_plazo %}<div class="alert alert-warning">El plazo cerró el {{ semestre.evaluacion_cierre|date:"d/m/Y" }}: la evaluación quedará marcada como fuera de plazo.</div>{% endif %}
+  {% include "evaluaciones/_avance.html" %}
+  <div class="card tarjeta-uho mb-3"><div class="card-body">
+    <h2 class="h6 titulo-uho">Autoevaluación del profesor</h2>
+    {% if autoevaluacion %}
+      <p class="small mb-1">{{ autoevaluacion.valoracion|linebreaksbr }}</p>
+      {% if autoevaluacion.dificultades %}<p class="small mb-0"><strong>Dificultades:</strong> {{ autoevaluacion.dificultades|linebreaksbr }}</p>{% endif %}
+    {% else %}
+      <p class="small text-secondary mb-0">El profesor no registró autoevaluación.</p>
+    {% endif %}
+  </div></div>
+  <div class="card tarjeta-uho"><div class="card-body">
+    <p class="small text-secondary">El resultado lo decide usted; el avance es solo una referencia. Una vez guardada, la evaluación no se modifica.</p>
+    {% include "evaluaciones/_formulario.html" with texto_boton="Registrar evaluación" %}
+  </div></div>
+{% endblock %}
