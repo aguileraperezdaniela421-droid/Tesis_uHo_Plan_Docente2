@@ -122,6 +122,8 @@ sede, de una facultad o de un departamento, para que los profesores vinculen las
 
 1. **Subir archivo:** descargue la **plantilla en blanco** desde esa misma pantalla. Las columnas
    son: código, dimensión, actividad, indicador, meta, responsable y semestre (S1, S2 o Anual).
+   Escriba el **código como texto** (formato *Texto* en Excel): como número, «1.10» se leería
+   como «1.1».
    Elija el curso, el ámbito y el archivo (hasta 5 MB y 2000 filas).
 2. **Vista previa:** cada fila aparece como nueva, modificada (con el antes y el después), sin
    cambios o **con error**. También se listan las actividades que ya estaban y no vienen en el

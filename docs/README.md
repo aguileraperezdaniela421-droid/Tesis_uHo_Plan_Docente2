@@ -132,11 +132,13 @@ Para **enviar** un plan debe tener actividades, ninguna *Por completar*, y algui
 Menú *Catálogos* (solo administración).
 
 - **Curso académico:** el año lectivo (por ejemplo, 2026-2027), no una asignatura. Los cursos no
-  se solapan.
+  se solapan, y sus fechas no pueden cambiarse si dejan fuera semestres, fechas límite o tareas.
+- **Nombres únicos:** cursos, dimensiones, tipos, indicadores, resultados, sedes, facultades y
+  departamentos no se repiten aunque cambien mayúsculas o acentos ("Extensión" = "EXTENSION").
 - **Semestres:** dos por curso, con sus fechas y el plazo (apertura y cierre) de evaluación.
 - **Dimensiones:** vienen cargadas Docencia, Investigación, Extensión, Superación y Gestión. No se
   borran, solo se desactivan.
-- **Tipos de actividad** (por dimensión) e **indicadores** (catálogo independiente, cuantitativos
+- **Tipos de actividad** (por dimensión; un tipo en uso no cambia de dimensión) e **indicadores** (catálogo independiente, cuantitativos
   con unidad o cualitativos).
 - **Plantillas:** una por categoría docente, con actividades sugeridas y horas previstas.
 - **Resultados de evaluación:** la escala usada en las evaluaciones; viene con Excelente, Bien,

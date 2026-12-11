@@ -24,6 +24,14 @@ actividades individuales, aunque la ficha no lo exige explícitamente.
 
 Límites del archivo: 5 MB y 2000 filas. Las filas totalmente vacías se ignoran.
 
+**Tipos de celda.** El **código** y el **semestre** deben escribirse como texto (formato *Texto*
+en Excel): como números, «1.10» se leería como «1.1». Se rechazan también las celdas con una
+fecha y las que tienen un error de Excel (`#DIV/0!`, `#N/A`…). Los números de otras columnas se
+leen sin decimales sobrantes.
+
+**Dimensiones.** Se emparejan sin mayúsculas ni acentos. Si en el catálogo hubiera dos
+dimensiones activas que solo se distinguen así, la fila da error hasta que se corrija.
+
 ## Flujo
 
 1. **Subir.** Se elige el curso, el ámbito (y la sede, facultad o departamento que corresponda) y
@@ -37,6 +45,10 @@ Límites del archivo: 5 MB y 2000 filas. Las filas totalmente vacías se ignoran
 
 - La actividad se identifica por su **código** dentro del plan: reimportar actualiza, no duplica.
 - Las actividades que ya no vienen en el archivo **no se tocan** y nunca se borra nada.
+- No se puede cambiar la **dimensión** de una actividad a la que ya hay actividades de
+  profesores vinculadas: la fila aparece con error.
+- Hay un solo plan superior por curso y unidad. Si dos subidas coinciden, la segunda recibe un
+  aviso para volver a intentarlo.
 - Cada actividad guarda su procedencia: la última versión que la creó o la cambió.
 - Un archivo con el mismo hash que una versión ya confirmada del mismo plan se rechaza.
 - Cada subida aumenta el número de versión del plan; la lista de importaciones conserva el
@@ -44,5 +56,6 @@ Límites del archivo: 5 MB y 2000 filas. Las filas totalmente vacías se ignoran
 
 ## Permisos y almacenamiento
 
-Solo el administrador institucional y el Superadmin. Los modelos están auditados. Los archivos
+Solo el administrador institucional y el Superadmin. Los modelos están auditados; la auditoría
+no copia las filas leídas (constan en el archivo guardado y en su hash). Los archivos
 se guardan en `media/importaciones/` y no se sirven públicamente.

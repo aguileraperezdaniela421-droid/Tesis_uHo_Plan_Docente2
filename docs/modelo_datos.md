@@ -572,6 +572,13 @@ Tabla `importaciones_planinstitucional`.
 | `facultad` | → Facultad | No | Facultad. |
 | `departamento` | → Departamento | No | Departamento. |
 
+Restricciones:
+
+- `plan_superior_unico_institucion` — Única (`curso`) cuando se cumple una condición: Ya existe el plan superior de ese ámbito para ese curso.
+- `plan_superior_unico_sede` — Única (`curso`, `sede`) cuando se cumple una condición: Ya existe el plan superior de ese ámbito para ese curso.
+- `plan_superior_unico_facultad` — Única (`curso`, `facultad`) cuando se cumple una condición: Ya existe el plan superior de ese ámbito para ese curso.
+- `plan_superior_unico_departamento` — Única (`curso`, `departamento`) cuando se cumple una condición: Ya existe el plan superior de ese ámbito para ese curso.
+
 #### ArchivoImportado
 
 Una versión del XLSX subido: archivo, hash, estado y filas leídas. **Auditada**.

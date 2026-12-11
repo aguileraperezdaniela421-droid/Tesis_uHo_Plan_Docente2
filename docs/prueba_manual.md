@@ -342,8 +342,6 @@ python manage.py respaldar --destino respaldos-prueba
 La revisión independiente encontró defectos que aún se están corrigiendo. Si los ve durante la
 prueba, no hace falta anotarlos:
 
-- Reimportar una actividad superior cambiando su dimensión rompe los vínculos de los profesores.
-- En SQLite se aceptan a la vez "Extensión" y "EXTENSIÓN".
 - Un texto de más de unos 3000 caracteres hace fallar el PDF del informe, y algunos caracteres
   especiales rompen el Excel.
 - `?curso=abc` en la dirección del tablero da un error 500.
