@@ -16,9 +16,11 @@ ExecStart=/opt/plandocente/.venv/bin/waitress-serve \
     config.wsgi:application
 Restart=always
 RestartSec=5
-# El sistema solo escribe en estas carpetas.
+# Todo el sistema de archivos es de solo lectura para el servicio, salvo estas carpetas
+# (archivos subidos, registro y respaldos). Si se usara SQLite, añadir la carpeta de la base.
 NoNewPrivileges=true
-ProtectSystem=full
+ProtectSystem=strict
+PrivateTmp=true
 ReadWritePaths=/var/lib/plandocente /var/log/plandocente /var/backups/plandocente
 
 [Install]
