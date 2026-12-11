@@ -5,7 +5,7 @@
 Aplicación Django con plantillas (MVT). Está pensada para una intranet **sin acceso a internet**:
 Bootstrap y el logo se sirven desde `static/`; no se usa ningún CDN.
 
-Estado actual: base del proyecto, interfaz común, autenticación, estructura institucional, usuarios, roles, auditoría, catálogos, períodos, planes docentes, su aprobación, importación de planes superiores, agenda diaria, seguimiento de avances, evaluaciones, notificaciones, búsquedas, tablero y exportaciones a PDF y Excel. Los módulos funcionales se agregan según el
+Estado actual: base del proyecto, interfaz común, autenticación, estructura institucional, usuarios, roles, auditoría, catálogos, períodos, planes docentes, su aprobación, importación de planes superiores, agenda diaria, seguimiento de avances, evaluaciones, notificaciones, búsquedas, tablero, exportaciones a PDF y Excel y API de solo lectura. Los módulos funcionales se agregan según el
 orden descrito en [diseno.md](diseno.md).
 
 | Carpeta | Contenido |
@@ -23,6 +23,7 @@ orden descrito en [diseno.md](diseno.md).
 | `evaluaciones/` | Autoevaluaciones, evaluaciones semestrales y cierre anual (ver [evaluaciones.md](evaluaciones.md)) |
 | `notificaciones/` | Avisos internos, correo configurable y alertas de atraso (ver [notificaciones.md](notificaciones.md)) |
 | `reportes/` | Búsquedas de planes y actividades y tablero por ámbito (ver [consultas.md](consultas.md)); exportaciones en PDF y Excel ([reportes.md](reportes.md)) |
+| `api/` | API JSON de solo lectura con tokens personales (ver [api.md](api.md)) |
 | `templates/` | `base.html` y componentes reutilizables en `partials/` |
 | `static/` | Estilos (`css/uho.css`), logo y Bootstrap |
 
