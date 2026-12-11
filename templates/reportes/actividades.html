@@ -3,7 +3,10 @@
 {% block titulo %}Buscar actividades{% endblock %}
 
 {% block contenido %}
-  <h1 class="h3 titulo-uho mb-3">Buscar actividades</h1>
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 titulo-uho mb-0">Buscar actividades</h1>
+    <a class="btn btn-sm btn-outline-uho" href="?{% if filtros %}{{ filtros }}&amp;{% endif %}formato=xlsx">Exportar a Excel</a>
+  </div>
   {% include "reportes/_filtros.html" %}
   <div class="card tarjeta-uho">
     <div class="table-responsive">

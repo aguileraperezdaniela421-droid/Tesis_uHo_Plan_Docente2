@@ -159,3 +159,68 @@ def tablero(usuario, curso):
         'semestres': semestres,
         'resultados': resultados,
     }
+
+
+def consolidado(usuario, curso, agrupar='departamento'):
+    """Filas por sede o por departamento (y una de total) con las cifras del ámbito."""
+    from django.db.models import Sum
+    from django.utils import timezone
+
+    from evaluaciones.models import EvaluacionParcial
+    from planes.models import Plan
+    from seguimiento.servicios import atrasada
+
+    hoy = timezone.localdate()
+    planes = list(
+        planes_del_ambito(usuario).filter(curso=curso).exclude(estado=Plan.Estado.BORRADOR)
+        .select_related('departamento__facultad__sede')
+    )
+
+    def grupo(plan):
+        unidad = plan.departamento if agrupar == 'departamento' else plan.departamento.facultad.sede
+        return unidad.nombre
+
+    aprobados = set(
+        Plan.objects.filter(pk__in=[p.pk for p in planes], versiones__isnull=False)
+        .values_list('pk', flat=True)
+    )
+    actividades = list(
+        ActividadPlan.objects.filter(plan__in=aprobados).annotate(ejecutadas=Sum('tareas__horas'))
+    )
+    vigentes = ultimos_avances(actividades)
+    semestres = list(curso.semestres.order_by('numero'))
+    evaluados = set(
+        EvaluacionParcial.objects.filter(plan__in=aprobados).values_list('plan', 'semestre')
+    )
+    por_plan = {}
+    for actividad in actividades:
+        valor = porcentaje(actividad, vigentes.get(actividad.pk))
+        datos = por_plan.setdefault(actividad.plan_id, {'pares': [], 'previstas': CERO,
+                                                        'ejecutadas': CERO, 'atrasadas': 0})
+        datos['pares'].append((valor, actividad.horas_previstas))
+        datos['previstas'] += actividad.horas_previstas
+        datos['ejecutadas'] += actividad.ejecutadas or CERO
+        datos['atrasadas'] += atrasada(actividad, valor, hoy)
+
+    def fila(nombre, miembros):
+        pares, previstas, ejecutadas, atrasadas = [], CERO, CERO, 0
+        for plan in miembros:
+            datos = por_plan.get(plan.pk)
+            if datos:
+                pares += datos['pares']
+                previstas += datos['previstas']
+                ejecutadas += datos['ejecutadas']
+                atrasadas += datos['atrasadas']
+        return {
+            'nombre': nombre, 'planes': len(miembros),
+            'aprobados': sum(p.pk in aprobados for p in miembros),
+            'avance': ponderado(pares), 'previstas': previstas, 'ejecutadas': ejecutadas,
+            'atrasadas': atrasadas,
+            'evaluados': [sum((p.pk, s.pk) in evaluados for p in miembros) for s in semestres],
+        }
+
+    grupos = {}
+    for plan in planes:
+        grupos.setdefault(grupo(plan), []).append(plan)
+    filas = [fila(nombre, miembros) for nombre, miembros in sorted(grupos.items())]
+    return filas, fila('Total', planes), semestres

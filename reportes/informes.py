@@ -97,3 +97,47 @@ def informe_evaluaciones(plan):
     ).first()
     anual = Tabla('Cierre anual', columnas, [datos(cierre)] if cierre else [])
     return titulo, subtitulo, [auto, parciales, anual], []
+
+
+def informe_consolidado(usuario, curso, agrupar):
+    from .servicios import consolidado
+
+    filas, total, semestres = consolidado(usuario, curso, agrupar)
+    encabezados = [
+        'Sede' if agrupar == 'sede' else 'Departamento', 'Planes', 'Aprobados', 'Avance medio (%)',
+        'Horas previstas', 'Horas ejecutadas', 'Actividades atrasadas',
+        *[f'Evaluados: {s.get_numero_display().lower()}' for s in semestres],
+    ]
+    cuerpo = [
+        [f['nombre'], f['planes'], f['aprobados'], _porcentaje(f['avance']), f['previstas'],
+         f['ejecutadas'], f['atrasadas'], *f['evaluados']]
+        for f in (filas + [total] if filas else [])
+    ]
+    titulo = f'Informe consolidado por {"sede" if agrupar == "sede" else "departamento"}'
+    subtitulo = f'Curso {curso} · Ámbito de {usuario.nombre_visible}'
+    notas = ['Planes enviados (sin borradores). Avance ponderado por horas previstas de los '
+             'planes aprobados.']
+    return titulo, subtitulo, [Tabla('Consolidado', encabezados, cuerpo)], notas
+
+
+def tabla_planes(planes):
+    return Tabla('Planes', [
+        'Profesor', 'Departamento', 'Facultad', 'Curso', 'Estado', 'Horas previstas', 'Avance (%)',
+    ], [
+        [p.profesor.nombre_visible, p.departamento.nombre, p.departamento.facultad.nombre,
+         str(p.curso), p.get_estado_display(), p.horas or 0, _porcentaje(p.avance)]
+        for p in planes
+    ])
+
+
+def tabla_actividades(actividades):
+    return Tabla('Actividades', [
+        'Actividad', 'Dimensión', 'Profesor', 'Departamento', 'Curso', 'Fecha límite',
+        'Horas previstas', 'Horas ejecutadas', 'Avance (%)', 'Atrasada', 'Vinculada al plan superior',
+    ], [
+        [a.descripcion, a.dimension.nombre, a.plan.profesor.nombre_visible,
+         a.plan.departamento.nombre, str(a.plan.curso), a.fecha_limite, a.horas_previstas,
+         a.ejecutadas or 0, _porcentaje(a.avance), 'Sí' if a.atrasada else 'No',
+         'Sí' if a.actividad_superior_id else 'No']
+        for a in actividades
+    ])

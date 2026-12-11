@@ -33,6 +33,7 @@ class ConsultaMixin(UserPassesTestMixin):
     def filtros(self):
         consulta = self.request.GET.copy()
         consulta.pop('page', None)
+        consulta.pop('formato', None)
         return consulta.urlencode()
 
 
@@ -53,13 +54,25 @@ class BuscarPlanesView(ConsultaMixin, ListView):
             '-curso__inicio', 'departamento__nombre', 'profesor__first_name', 'profesor__username'
         )
 
+    @staticmethod
+    def completar(planes):
+        planes = list(planes)
+        avances = servicios.avances_de_planes(planes)
+        for plan in planes:
+            plan.avance = avances[plan.pk]
+        return planes
+
+    def get(self, request, *args, **kwargs):
+        if request.GET.get('formato') == 'xlsx':
+            tabla = informes.tabla_planes(self.completar(self.get_queryset()))
+            return descarga(a_xlsx([tabla]), 'busqueda de planes', 'xlsx')
+        return super().get(request, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
         contexto = super().get_context_data(**kwargs)
-        pagina = list(contexto['planes'])
-        avances = servicios.avances_de_planes(pagina)
-        for plan in pagina:
-            plan.avance = avances[plan.pk]
-        contexto.update(planes=pagina, form=self.form, filtros=self.filtros())
+        contexto.update(
+            planes=self.completar(contexto['planes']), form=self.form, filtros=self.filtros()
+        )
         return contexto
 
 
@@ -84,15 +97,28 @@ class BuscarActividadesView(ConsultaMixin, ListView):
             'fecha_limite', 'plan__profesor__username', 'pk'
         )
 
-    def get_context_data(self, **kwargs):
-        contexto = super().get_context_data(**kwargs)
-        pagina = list(contexto['actividades'])
-        vigentes = ultimos_avances(pagina)
+    @staticmethod
+    def completar(actividades):
+        actividades = list(actividades)
+        vigentes = ultimos_avances(actividades)
         hoy = timezone.localdate()
-        for actividad in pagina:
+        for actividad in actividades:
             actividad.avance = porcentaje(actividad, vigentes.get(actividad.pk))
             actividad.atrasada = actividad.fecha_limite < hoy and actividad.estado_actual != 'cumplida'
-        contexto.update(actividades=pagina, form=self.form, filtros=self.filtros())
+        return actividades
+
+    def get(self, request, *args, **kwargs):
+        if request.GET.get('formato') == 'xlsx':
+            tabla = informes.tabla_actividades(self.completar(self.get_queryset()))
+            return descarga(a_xlsx([tabla]), 'busqueda de actividades', 'xlsx')
+        return super().get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        contexto.update(
+            actividades=self.completar(contexto['actividades']), form=self.form,
+            filtros=self.filtros(),
+        )
         return contexto
 
 
@@ -104,7 +130,8 @@ class TableroView(ConsultaMixin, TemplateView):
         curso = curso or curso_por_defecto()
         datos = servicios.tablero(self.request.user, curso) if curso else None
         return super().get_context_data(
-            datos=datos, cursos=CursoAcademico.objects.all(), curso=curso, **kwargs
+            datos=datos, cursos=CursoAcademico.objects.all(), curso=curso,
+            agrupaciones=[('departamento', 'departamento'), ('sede', 'sede')], **kwargs
         )
 
 
@@ -162,3 +189,18 @@ class InformeEvaluacionesView(InformePlanMixin):
 
     def contenido(self, plan):
         return informes.informe_evaluaciones(plan)
+
+
+class InformeConsolidadoView(ConsultaMixin, View):
+    """Informe por sede o por departamento del ámbito de quien consulta (RF-52)."""
+
+    def get(self, request, formato):
+        if formato not in TIPOS:
+            raise Http404
+        curso = CursoAcademico.objects.filter(pk=request.GET.get('curso') or None).first()
+        curso = curso or curso_por_defecto()
+        if curso is None:
+            raise Http404
+        agrupar = 'sede' if request.GET.get('agrupar') == 'sede' else 'departamento'
+        titulo, subtitulo, tablas, notas = informes.informe_consolidado(request.user, curso, agrupar)
+        return exportar(titulo, subtitulo, tablas, notas, f'consolidado {agrupar} {curso}', formato)

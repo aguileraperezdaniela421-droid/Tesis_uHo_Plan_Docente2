@@ -87,6 +87,17 @@
       </div>
     </div>
 
+    <div class="card tarjeta-uho mb-3"><div class="card-body d-flex flex-wrap align-items-center gap-3">
+      <h2 class="h6 titulo-uho mb-0">Informe consolidado de {{ datos.curso }}</h2>
+      {% for agrupar, nombre in agrupaciones %}
+        <div class="d-flex align-items-center gap-2">
+          <span class="small text-secondary">Por {{ nombre }}:</span>
+          <a class="btn btn-sm btn-outline-uho" href="{% url 'reportes:consolidado' 'pdf' %}?curso={{ curso.pk }}&amp;agrupar={{ agrupar }}">PDF</a>
+          <a class="btn btn-sm btn-outline-uho" href="{% url 'reportes:consolidado' 'xlsx' %}?curso={{ curso.pk }}&amp;agrupar={{ agrupar }}">Excel</a>
+        </div>
+      {% endfor %}
+    </div></div>
+
     <div class="row g-3">
       <div class="col-lg-6">
         <div class="card tarjeta-uho h-100"><div class="card-body">
