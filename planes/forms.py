@@ -33,7 +33,7 @@ class ActividadForm(forms.ModelForm):
         model = ActividadPlan
         fields = [
             'dimension', 'tipo', 'descripcion', 'objetivo', 'resultado_previsto',
-            'indicador', 'indicador_texto', 'meta', 'actividad_superior', 'horas_previstas',
+            'indicador', 'indicador_texto', 'meta', 'meta_cantidad', 'actividad_superior', 'horas_previstas',
             'fecha_limite',
         ]
         widgets = {

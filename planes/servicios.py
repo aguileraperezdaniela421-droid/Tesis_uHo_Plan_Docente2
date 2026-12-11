@@ -62,6 +62,7 @@ def copiar_actividades(plan, actividades):
             indicador=indicador,
             indicador_texto=origen.indicador_texto,
             meta=origen.meta,
+            meta_cantidad=origen.meta_cantidad,
             horas_previstas=origen.horas_previstas,
             fecha_limite=plan.curso.fin,
         )

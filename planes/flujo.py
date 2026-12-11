@@ -127,6 +127,9 @@ def _contenido(plan):
                 'resultado_previsto': a.resultado_previsto,
                 'indicador': a.nombre_indicador,
                 'meta': a.meta,
+                'meta_cantidad': (
+                    str(a.meta_cantidad) if a.meta_cantidad is not None else None
+                ),
                 'horas_previstas': str(a.horas_previstas),
                 'fecha_limite': a.fecha_limite.isoformat(),
                 # Tal como estaba al aprobar: una reimportación posterior no lo cambia.

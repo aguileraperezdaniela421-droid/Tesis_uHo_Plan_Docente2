@@ -21,7 +21,7 @@
               <td>{{ a.dimension }}{% if a.tipo %}<div class="small text-secondary">{{ a.tipo }}</div>{% endif %}</td>
               <td>{{ a.descripcion }}{% if a.objetivo %}<div class="small text-secondary">{{ a.objetivo }}</div>{% endif %}{% if a.superior %}<div class="small text-secondary">Plan superior: {{ a.superior.codigo }} · {{ a.superior.descripcion }}</div>{% endif %}</td>
               <td>{{ a.resultado_previsto }}</td>
-              <td>{{ a.indicador|default:"—" }}{% if a.meta %}<div class="small text-secondary">Meta: {{ a.meta }}</div>{% endif %}</td>
+              <td>{{ a.indicador|default:"—" }}{% if a.meta %}<div class="small text-secondary">Meta: {{ a.meta }}</div>{% endif %}{% if a.meta_cantidad %}<div class="small text-secondary">Cantidad meta: {{ a.meta_cantidad }}</div>{% endif %}</td>
               <td>{{ a.horas_previstas }}</td>
               <td class="text-nowrap">{{ a.fecha_limite|date:"d/m/Y" }}</td>
             </tr>

@@ -1,4 +1,6 @@
 """Planes anuales individuales y sus actividades."""
+from decimal import Decimal
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
@@ -70,6 +72,11 @@ class ActividadPlan(models.Model):
     meta = models.CharField(
         'meta', max_length=100, blank=True, help_text='Cantidad o criterio a alcanzar.'
     )
+    meta_cantidad = models.DecimalField(
+        'cantidad meta', max_digits=8, decimal_places=1, null=True, blank=True,
+        validators=[MinValueValidator(Decimal('0.1'), 'La cantidad meta debe ser mayor que 0.')],
+        help_text='Obligatoria con un indicador cuantitativo.',
+    )
     horas_previstas = models.DecimalField(
         'horas previstas', max_digits=6, decimal_places=1, validators=[MinValueValidator(0)]
     )
@@ -97,6 +104,12 @@ class ActividadPlan(models.Model):
             errores['tipo'] = 'Ese tipo pertenece a otra dimensión.'
         if self.indicador_id and self.indicador_texto:
             errores['indicador_texto'] = 'Elija un indicador del catálogo o escriba otro, no ambos.'
+        if (
+            self.indicador_id
+            and self.indicador.metodo == 'cuantitativo'
+            and self.meta_cantidad is None
+        ):
+            errores['meta_cantidad'] = 'Indique la cantidad meta del indicador cuantitativo.'
         if self.plan_id and self.fecha_limite:
             curso = self.plan.curso
             if not curso.inicio <= self.fecha_limite <= curso.fin:
