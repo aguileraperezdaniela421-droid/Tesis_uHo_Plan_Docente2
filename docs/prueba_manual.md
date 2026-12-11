@@ -337,15 +337,6 @@ python manage.py respaldar --destino respaldos-prueba
 
 ---
 
-## Defectos conocidos pendientes
-
-La revisión independiente encontró defectos que aún se están corrigiendo. Si los ve durante la
-prueba, no hace falta anotarlos:
-
-- Un texto de más de unos 3000 caracteres hace fallar el PDF del informe, y algunos caracteres
-  especiales rompen el Excel.
-- `?curso=abc` en la dirección del tablero da un error 500.
-
 ## Al terminar
 
 - Detenga el servidor. Puede borrar `prueba.sqlite3` y `respaldos-prueba\`.

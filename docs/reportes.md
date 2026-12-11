@@ -22,9 +22,14 @@ La agenda se exporta por defecto completa; se puede acotar añadiendo a la direc
 ## Formatos
 
 - **PDF:** A4 apaisado, con el logo y la identidad UHo, fecha de emisión y número de página.
+  Una fila de tabla no puede partirse entre páginas, así que un texto muy largo (por ejemplo,
+  unas observaciones extensas) se recorta con «[…]»; el texto completo está en el Excel. Los
+  caracteres que la fuente no tiene se sustituyen (→ por ›, ≥ por >=, ✓ por Sí) o se marcan con «?».
 - **Excel (XLSX):** una hoja por tabla, con números y fechas como tales (se pueden sumar y
-  ordenar). Por seguridad, un texto que empieza por `=`, `+`, `-` o `@` se guarda con un apóstrofo
-  delante para que Excel no lo ejecute como fórmula.
+  ordenar). Por seguridad, todo texto se guarda como texto: un `=…` escrito por un usuario no se
+  ejecuta como fórmula. Se quitan los caracteres de control que Excel no admite.
+- **Consolidado por departamento:** cada fila lleva el departamento y su facultad, porque dos
+  facultades pueden tener departamentos con el mismo nombre.
 
 ## Para desarrolladores
 

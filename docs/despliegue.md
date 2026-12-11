@@ -154,6 +154,14 @@ Los archivos están en `despliegue\windows\`. Ejecute PowerShell **como administ
    Las horas se cambian con `-HoraAvisos` y `-HoraRespaldo`, y las tareas se quitan con
    `-Desinstalar`.
 
+   Si waitress se cae, el script lo vuelve a arrancar a los 5 segundos. Para **detener** el
+   sistema hay que parar la tarea y también waitress:
+
+   ```powershell
+   Stop-ScheduledTask -TaskName 'PlanDocente - Servidor'
+   Get-Process waitress-serve -ErrorAction SilentlyContinue | Stop-Process
+   ```
+
 2. **HTTPS con Caddy.** Copie `caddy.exe` y `despliegue\windows\Caddyfile` a `C:\caddy\`, ajuste el
    nombre y las rutas del certificado, y regístrelo como servicio de Windows:
 
@@ -194,8 +202,8 @@ python manage.py respaldar
 
 ### Restaurar
 
-Detenga el sistema (`systemctl stop plandocente` o `Stop-ScheduledTask 'PlanDocente - Servidor'`)
-y descomprima el respaldo elegido.
+Detenga el sistema (`systemctl stop plandocente` en Linux; en Windows, como se indica en el
+apartado 6) y descomprima el respaldo elegido.
 
 **PostgreSQL:**
 

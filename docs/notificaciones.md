@@ -24,8 +24,8 @@ leídos.
 | Evaluación de un semestre o cierre anual registrados | El autor |
 | Plazo de autoevaluación que vence pronto (sin autoevaluación) | El autor |
 | Plazo para evaluar que vence pronto (semestre sin evaluar) | Quien evalúa |
-| Actividad con fecha límite vencida y avance menor que 100 % | El autor, una vez por actividad |
-| Plan con actividades atrasadas | Quien evalúa, una vez por plan y cada vez que cambia el número de atrasadas |
+| Actividad con fecha límite vencida y avance menor que 100 % | El autor, una vez por actividad (de nuevo si se aplaza y vuelve a vencer) |
+| Plan con actividades atrasadas | Quien evalúa, una vez por plan y cada vez que cambia el conjunto de actividades atrasadas |
 
 "Pronto" son los **días de aviso** de *Catálogos → Configuración general* (7 por defecto). En el
 detalle del plan, las actividades atrasadas llevan la etiqueta **Atrasada**.
@@ -40,7 +40,9 @@ cuenta (*Usuarios → Editar → Correo*), con un enlace al sistema. Si la cuent
 recibe el aviso interno.
 
 Si el servidor de correo falla, **el aviso interno se crea igual** y la operación (aprobar,
-evaluar…) termina con normalidad. El error queda en el log del servidor (`notificaciones`).
+evaluar…) termina con normalidad. El error queda en el log del servidor (`notificaciones`). Tras
+un fallo, el sistema no reintenta el correo durante 5 minutos, para que las siguientes acciones
+no esperen a que el servidor de correo responda.
 
 ### Datos que hay que pedir a la Dirección de Informatización
 
