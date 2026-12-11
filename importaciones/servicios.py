@@ -3,7 +3,7 @@ import hashlib
 from io import BytesIO
 
 from django.core.files.base import ContentFile
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Max, Q
 from django.utils import timezone
 
@@ -26,12 +26,17 @@ def obtener_plan(curso, ambito, unidad=None):
     """El plan del curso y el ámbito indicados; lo crea si todavía no existe."""
     es_institucion = ambito == PlanInstitucional.Ambito.INSTITUCION
     campos = {} if es_institucion else {ambito: unidad}
-    with transaction.atomic():
-        plan = PlanInstitucional.objects.filter(curso=curso, ambito=ambito, **campos).first()
-        if plan is None:
-            plan = PlanInstitucional(curso=curso, ambito=ambito, **campos)
-            plan.full_clean()
-            plan.save()
+    consulta = PlanInstitucional.objects.filter(curso=curso, ambito=ambito, **campos)
+    plan = consulta.first()
+    if plan is None:
+        try:
+            with transaction.atomic():
+                plan = PlanInstitucional(curso=curso, ambito=ambito, **campos)
+                # La unicidad la decide la base: en una carrera la otra fila aún no es visible.
+                plan.full_clean(validate_constraints=False)
+                plan.save()
+        except IntegrityError:  # Otra subida simultánea lo creó primero.
+            plan = consulta.get()
     return plan
 
 
@@ -59,10 +64,22 @@ def actividades_superiores_para(plan):
 def clasificar(plan, filas):
     """Añade a cada fila su `accion` (error, nueva, modificada, sin_cambios) y sus `cambios`."""
     existentes = {a.codigo: a for a in plan.actividades.select_related('dimension')}
+    vinculadas = set(
+        plan.actividades.filter(vinculos__isnull=False).values_list('codigo', flat=True)
+    )
     resultado = []
     for original in filas:
-        fila = dict(original, cambios={})
+        fila = dict(original, cambios={}, errores=list(original['errores']))
         actual = existentes.get(fila['codigo'])
+        if (
+            actual is not None and fila['dimension_id'] is not None
+            and actual.dimension_id != fila['dimension_id'] and actual.codigo in vinculadas
+        ):
+            # Cambiar la dimensión rompería las actividades de los profesores vinculadas a ella.
+            fila['errores'].append(
+                'No se puede cambiar la dimensión: hay actividades de profesores vinculadas a '
+                'esta actividad.'
+            )
         if fila['errores']:
             fila['accion'] = 'error'
         elif actual is None:
@@ -89,20 +106,31 @@ def subir(usuario, curso, ambito, unidad, fichero):
     contenido = fichero.read()
     filas = validar_filas(leer_xlsx(BytesIO(contenido)))  # un archivo inválido no deja rastro
     huella = hashlib.sha256(contenido).hexdigest()
-    with transaction.atomic():
-        plan = obtener_plan(curso, ambito, unidad)
-        if plan.archivos.filter(
-            hash_sha256=huella, estado=ArchivoImportado.Estado.CONFIRMADO
-        ).exists():
-            raise ImportacionError('Este archivo ya se importó: no hay nada nuevo que aplicar.')
-        version = (plan.archivos.aggregate(m=Max('version'))['m'] or 0) + 1
-        nombre = getattr(fichero, 'name', None) or 'plan.xlsx'
-        archivo = ArchivoImportado(
-            plan=plan, version=version, nombre_original=nombre[:255], hash_sha256=huella,
-            filas=clasificar(plan, filas), subido_por=usuario,
-        )
-        archivo.archivo.save(nombre, ContentFile(contenido), save=False)
-        archivo.save()
+    plan = obtener_plan(curso, ambito, unidad)
+    try:
+        with transaction.atomic():
+            return _guardar_version(plan, usuario, fichero, contenido, filas, huella)
+    except IntegrityError as error:  # Dos subidas simultáneas tomaron el mismo número de versión.
+        raise ImportacionError(
+            'Otra subida para este plan se estaba guardando a la vez: vuelva a intentarlo.'
+        ) from error
+
+
+def _guardar_version(plan, usuario, fichero, contenido, filas, huella):
+    # Se bloquea el plan para numerar la versión sin que otra subida tome el mismo número.
+    plan = PlanInstitucional.objects.select_for_update().get(pk=plan.pk)
+    if plan.archivos.filter(
+        hash_sha256=huella, estado=ArchivoImportado.Estado.CONFIRMADO
+    ).exists():
+        raise ImportacionError('Este archivo ya se importó: no hay nada nuevo que aplicar.')
+    version = (plan.archivos.aggregate(m=Max('version'))['m'] or 0) + 1
+    nombre = getattr(fichero, 'name', None) or 'plan.xlsx'
+    archivo = ArchivoImportado(
+        plan=plan, version=version, nombre_original=nombre[:255], hash_sha256=huella,
+        filas=clasificar(plan, filas), subido_por=usuario,
+    )
+    archivo.archivo.save(nombre, ContentFile(contenido), save=False)
+    archivo.save()
     return archivo
 
 

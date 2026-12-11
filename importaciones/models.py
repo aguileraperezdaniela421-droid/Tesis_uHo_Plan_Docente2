@@ -2,6 +2,7 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import Q
 
 
 class PlanInstitucional(models.Model):
@@ -28,6 +29,17 @@ class PlanInstitucional(models.Model):
         verbose_name = 'plan institucional'
         verbose_name_plural = 'planes institucionales'
         ordering = ['-curso__inicio', 'ambito', 'pk']
+        # Un solo plan superior por curso y unidad, aunque lleguen dos subidas a la vez.
+        constraints = [
+            models.UniqueConstraint(
+                fields=campos, condition=Q(ambito=ambito), name=f'plan_superior_unico_{ambito}',
+                violation_error_message='Ya existe el plan superior de ese ámbito para ese curso.',
+            )
+            for ambito, campos in (
+                ('institucion', ['curso']), ('sede', ['curso', 'sede']),
+                ('facultad', ['curso', 'facultad']), ('departamento', ['curso', 'departamento']),
+            )
+        ]
 
     def __str__(self):
         unidad = self.unidad

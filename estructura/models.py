@@ -5,6 +5,8 @@ from django.db import models
 from django.db.models import F, Q
 from django.db.models.functions import Lower
 
+from core.nombres import NombreUnicoMixin
+
 from core.vigencia import VigenciaQuerySet
 
 
@@ -20,7 +22,10 @@ class Unidad(models.Model):
         return self.nombre
 
 
-class Sede(Unidad):
+class Sede(NombreUnicoMixin, Unidad):
+    ambito_nombre = ()
+    mensaje_nombre = 'Ya existe una sede con ese nombre.'
+
     class Meta(Unidad.Meta):
         constraints = [
             models.UniqueConstraint(
@@ -31,7 +36,10 @@ class Sede(Unidad):
         ]
 
 
-class Facultad(Unidad):
+class Facultad(NombreUnicoMixin, Unidad):
+    ambito_nombre = ('sede',)
+    mensaje_nombre = 'Esa sede ya tiene una facultad o centro con ese nombre.'
+
     class Tipo(models.TextChoices):
         FACULTAD = 'facultad', 'Facultad'
         CENTRO = 'centro', 'Centro'
@@ -60,7 +68,10 @@ def _responsable(cargos, fecha):
     return cargo.usuario if cargo else None
 
 
-class Departamento(Unidad):
+class Departamento(NombreUnicoMixin, Unidad):
+    ambito_nombre = ('facultad',)
+    mensaje_nombre = 'Esa facultad ya tiene un departamento con ese nombre.'
+
     facultad = models.ForeignKey(Facultad, models.PROTECT, related_name='departamentos')
 
     class Meta(Unidad.Meta):

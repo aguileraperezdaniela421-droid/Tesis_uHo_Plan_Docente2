@@ -5,6 +5,8 @@ from django.db import models
 from django.db.models import F, Q
 from django.db.models.functions import Lower
 
+from core.nombres import NombreUnicoMixin
+
 from cuentas.models import PerfilDocente
 
 
@@ -14,8 +16,11 @@ def _nombre_unico(nombre, mensaje, *extra):
     )
 
 
-class CursoAcademico(models.Model):
+class CursoAcademico(NombreUnicoMixin, models.Model):
     """Año académico, por ejemplo 2026-2027. No es una asignatura."""
+
+    ambito_nombre = ()
+    mensaje_nombre = 'Ya existe un curso con ese nombre.'
 
     nombre = models.CharField('nombre', max_length=30)
     inicio = models.DateField('fecha de inicio')
@@ -45,6 +50,29 @@ class CursoAcademico(models.Model):
         ).first()
         if choque:
             raise ValidationError(f'Las fechas se solapan con el curso {choque}.')
+        if self.pk:
+            self._exigir_que_contenga_lo_registrado()
+
+    def _exigir_que_contenga_lo_registrado(self):
+        """Cambiar las fechas no puede dejar fuera semestres, fechas límite ni tareas."""
+        from agenda.models import TareaDiaria
+        from planes.models import ActividadPlan
+
+        fuera = (~Q(inicio__gte=self.inicio) | ~Q(fin__lte=self.fin))
+        problemas = []
+        if self.semestres.filter(fuera).exists():
+            problemas.append('semestres')
+        fuera_fecha = Q(fecha_limite__lt=self.inicio) | Q(fecha_limite__gt=self.fin)
+        if ActividadPlan.objects.filter(fuera_fecha, plan__curso=self).exists():
+            problemas.append('fechas límite de actividades')
+        fuera_tarea = Q(fecha__lt=self.inicio) | Q(fecha__gt=self.fin)
+        if TareaDiaria.objects.filter(fuera_tarea, plan__curso=self).exists():
+            problemas.append('tareas de la agenda')
+        if problemas:
+            raise ValidationError(
+                'Con esas fechas quedarían fuera del curso: ' + ', '.join(problemas)
+                + '. Ajústelos antes de cambiar el curso.'
+            )
 
 
 class Semestre(models.Model):
@@ -97,8 +125,11 @@ class DimensionQuerySet(models.QuerySet):
         raise PermissionError('Las dimensiones no se borran: se desactivan.')
 
 
-class Dimension(models.Model):
+class Dimension(NombreUnicoMixin, models.Model):
     """No se borra, para no romper los planes que ya la usan."""
+
+    ambito_nombre = ()
+    mensaje_nombre = 'Ya existe una dimensión con ese nombre.'
 
     nombre = models.CharField('nombre', max_length=80)
     activo = models.BooleanField('activa', default=True)
@@ -120,7 +151,10 @@ class Dimension(models.Model):
         raise PermissionError('Las dimensiones no se borran: se desactivan.')
 
 
-class TipoActividad(models.Model):
+class TipoActividad(NombreUnicoMixin, models.Model):
+    ambito_nombre = ('dimension',)
+    mensaje_nombre = 'Esa dimensión ya tiene un tipo con ese nombre.'
+
     dimension = models.ForeignKey(
         Dimension, models.PROTECT, related_name='tipos', verbose_name='dimensión'
     )
@@ -142,9 +176,30 @@ class TipoActividad(models.Model):
     def __str__(self):
         return self.nombre
 
+    def clean(self):
+        if not self.pk or not self.dimension_id:
+            return
+        anterior = TipoActividad.objects.filter(pk=self.pk).values_list('dimension', flat=True).first()
+        if anterior == self.dimension_id:
+            return
+        from planes.models import ActividadPlan
 
-class Indicador(models.Model):
+        en_uso = (
+            ActividadPlantilla.objects.filter(tipo=self).exists()
+            or ActividadPlan.objects.filter(tipo=self).exists()
+        )
+        if en_uso:
+            raise ValidationError({
+                'dimension': 'Este tipo ya se usa en plantillas o planes: cree otro tipo en la '
+                'otra dimensión y desactive este.'
+            })
+
+
+class Indicador(NombreUnicoMixin, models.Model):
     """Catálogo independiente: no depende de dimensiones ni de tipos."""
+
+    ambito_nombre = ()
+    mensaje_nombre = 'Ya existe un indicador con ese nombre.'
 
     class Metodo(models.TextChoices):
         CUANTITATIVO = 'cuantitativo', 'Cuantitativo'
@@ -245,8 +300,11 @@ class Configuracion(models.Model):
         return cls.objects.filter(pk=1).first() or cls(pk=1)
 
 
-class ResultadoEvaluacion(models.Model):
+class ResultadoEvaluacion(NombreUnicoMixin, models.Model):
     """Escala de evaluación del plan. Se ajusta a la norma institucional vigente."""
+
+    ambito_nombre = ()
+    mensaje_nombre = 'Ya existe un resultado con ese nombre.'
 
     nombre = models.CharField('nombre', max_length=60)
     orden = models.PositiveSmallIntegerField('orden', help_text='Posición en la escala (1 = mejor).')

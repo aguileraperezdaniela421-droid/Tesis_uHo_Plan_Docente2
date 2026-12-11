@@ -13,7 +13,8 @@ from .models import RegistroAuditoria
 
 Accion = RegistroAuditoria.Accion
 # `huella` identifica un token de API: no debe copiarse al registro.
-IGNORADOS = {'id', 'last_login', 'date_joined', 'huella'}
+# `filas` son las filas leídas de un XLSX (hasta 2000): ya constan en el archivo y su hash.
+IGNORADOS = {'id', 'last_login', 'date_joined', 'huella', 'filas'}
 
 
 def registrar(accion, request=None, usuario=None, nombre_usuario='', **datos):
