@@ -36,4 +36,5 @@ class AuditoriaConfig(AppConfig):
             'importaciones.ActividadInstitucional',
             'agenda.TareaDiaria',
             'agenda.Evidencia',
+            'seguimiento.AvanceActividad',
         )
