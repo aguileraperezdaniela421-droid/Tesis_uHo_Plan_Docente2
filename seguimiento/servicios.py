@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from django.db.models import Sum
+from django.utils import timezone
 
 from .models import AvanceActividad
 
@@ -44,6 +45,12 @@ def porcentaje(actividad, avance):
     if actividad.meta_cantidad and avance.cantidad is not None:
         return min(avance.cantidad / actividad.meta_cantidad * CIEN, CIEN)
     return PORCENTAJE_ESTADO[avance.estado]
+
+
+def atrasada(actividad, avance, hoy=None):
+    """Fecha límite vencida sin haber llegado al 100 %."""
+    hoy = hoy or timezone.localdate()
+    return actividad.fecha_limite < hoy and avance < CIEN
 
 
 def ponderado(pares):

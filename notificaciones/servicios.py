@@ -45,3 +45,75 @@ def _enviar_correo(aviso):
         )
     except Exception:  # El correo es una copia: su fallo no debe afectar al sistema.
         log.exception('No se pudo enviar el correo del aviso %s', aviso.pk)
+
+
+def avisos_diarios(hoy=None):
+    """Plazos de evaluación que vencen y actividades atrasadas. Devuelve cuántos avisos creó.
+
+    Se ejecuta una vez al día con `python manage.py enviar_avisos`. Las claves impiden repetir un
+    aviso, así que ejecutarlo varias veces no duplica nada.
+    """
+    from datetime import timedelta
+
+    from django.urls import reverse
+    from django.utils import timezone
+
+    from catalogos.models import Configuracion, Semestre
+    from planes import flujo
+    from planes.models import Plan
+    from seguimiento.servicios import atrasada, porcentaje, ultimos_avances
+
+    hoy = hoy or timezone.localdate()
+    dias = Configuracion.actual().dias_aviso
+    abiertos = Plan.objects.filter(versiones__isnull=False, cierre__isnull=True).distinct()
+    creados = 0
+
+    semestres = Semestre.objects.filter(
+        evaluacion_apertura__lte=hoy, evaluacion_cierre__gte=hoy,
+        evaluacion_cierre__lte=hoy + timedelta(days=dias),
+    )
+    for semestre in semestres:
+        nombre = semestre.get_numero_display().lower()
+        vence = f'{semestre.evaluacion_cierre:%d/%m/%Y}'
+        planes = abiertos.filter(curso=semestre.curso_id).exclude(
+            evaluaciones__semestre=semestre
+        ).select_related('profesor', 'curso', 'departamento')
+        for plan in planes:
+            url = reverse('evaluaciones:plan', args=[plan.pk])
+            if not plan.autoevaluaciones.filter(semestre=semestre).exists():
+                creados += len(notificar(
+                    [plan.profesor],
+                    f'El plazo de autoevaluación del {nombre} vence el {vence}.',
+                    url, clave=f'autoevaluacion-{plan.pk}-{semestre.pk}',
+                ))
+            creados += len(notificar(
+                [flujo.aprobador(plan)],
+                f'Vence el {vence} el plazo para evaluar el {nombre} de '
+                f'{plan.profesor.nombre_visible}.',
+                url, clave=f'evaluar-{plan.pk}-{semestre.pk}',
+            ))
+
+    for plan in abiertos.select_related('profesor', 'curso', 'departamento'):
+        vencidas = list(plan.actividades.filter(fecha_limite__lt=hoy))
+        vigentes = ultimos_avances(vencidas)
+        atrasos = [
+            a for a in vencidas if atrasada(a, porcentaje(a, vigentes.get(a.pk)), hoy)
+        ]
+        for actividad in atrasos:
+            creados += len(notificar(
+                [plan.profesor],
+                f'La actividad «{actividad.descripcion}» venció el '
+                f'{actividad.fecha_limite:%d/%m/%Y} sin cumplirse.',
+                reverse('seguimiento:actividad', args=[actividad.pk]),
+                clave=f'atraso-{actividad.pk}',
+            ))
+        if atrasos:
+            cantidad = len(atrasos)
+            plural = 'actividad atrasada' if cantidad == 1 else 'actividades atrasadas'
+            creados += len(notificar(
+                [flujo.aprobador(plan)],
+                f'El plan {plan.curso} de {plan.profesor.nombre_visible} tiene {cantidad} {plural}.',
+                reverse('seguimiento:plan', args=[plan.pk]),
+                clave=f'atrasos-{plan.pk}-{cantidad}',
+            ))
+    return creados

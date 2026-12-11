@@ -20,7 +20,7 @@ from django.views.generic import (
 
 from agenda.permisos import puede_escribir
 from evaluaciones.servicios import pendientes
-from seguimiento.servicios import resumen_plan
+from seguimiento.servicios import atrasada, resumen_plan
 
 from . import flujo, servicios
 from .forms import ActividadForm, CopiarForm, CrearPlanForm, ObservacionesForm
@@ -97,9 +97,11 @@ class PlanDetalleView(DetailView):
             ).annotate(ejecutadas=Sum('tareas__horas'))
         )
         _, avance_total, porcentajes = resumen_plan(self.object)
+        abierta = self.object.versiones.exists()
         horas = {}
         for actividad in actividades:
             actividad.avance = porcentajes[actividad.pk]
+            actividad.atrasada = abierta and atrasada(actividad, actividad.avance)
             nombre = actividad.dimension.nombre
             horas[nombre] = horas.get(nombre, 0) + actividad.horas_previstas
         contexto.update(
@@ -109,7 +111,7 @@ class PlanDetalleView(DetailView):
             avance_total=avance_total,
             puede_registrar=puede_escribir(self.request.user, self.object),
             # La agenda se abre con la primera versión aprobada (ver agenda.permisos).
-            agenda_abierta=self.object.versiones.exists(),
+            agenda_abierta=abierta,
             **_acciones(self.object, self.request.user),
         )
         return contexto
