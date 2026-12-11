@@ -9,4 +9,5 @@ de trabajo docente de la Universidad de Holguín.
 - [Diseño del sistema](docs/diseno.md)
 - [Modelo de datos](docs/modelo_datos.md)
 - [API](docs/api.md)
+- [Prueba manual del flujo completo](docs/prueba_manual.md)
 - [Manuales de usuario](docs/manuales/README.md): profesor, jefe de departamento y administración

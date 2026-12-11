@@ -15,3 +15,7 @@ media-demo/
 # Registros y respaldos locales.
 registros/
 respaldos/
+
+# Prueba manual (docs/prueba_manual.md).
+prueba.sqlite3
+respaldos-prueba/

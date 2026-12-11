@@ -170,7 +170,8 @@ python manage.py runserver
 
 Abrir <http://127.0.0.1:8000/>. En Linux, activar con `source .venv/bin/activate` y copiar con `cp`.
 
-Pruebas: `python manage.py test`.
+Pruebas: `python manage.py test`. Para recorrer el sistema a mano con todos los roles, ver
+[prueba_manual.md](prueba_manual.md).
 
 **Pruebas automáticas:** en cada push, GitHub Actions ejecuta toda la suite dos veces: con SQLite,
 como en desarrollo, y con PostgreSQL 16 en modo producción (`DEBUG=False` y estáticos
