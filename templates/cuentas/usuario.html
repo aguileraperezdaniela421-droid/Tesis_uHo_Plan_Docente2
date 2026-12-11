@@ -22,6 +22,8 @@
         </dl>
         {% if puede_modificar %}
           <a class="btn btn-sm btn-outline-uho" href="{% url 'cuentas:usuario_editar' cuenta.pk %}">Editar</a>
+        {% endif %}
+        {% if puede_restablecer_clave %}
           <a class="btn btn-sm btn-outline-uho" href="{% url 'cuentas:usuario_clave' cuenta.pk %}">Restablecer contraseña</a>
         {% endif %}
         {% if puede_superadmin %}

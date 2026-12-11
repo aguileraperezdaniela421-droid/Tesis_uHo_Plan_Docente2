@@ -53,3 +53,41 @@ class TokenTests(TestCase):
         token, _ = TokenAPI.emitir(self.ana, 'x')
         registro = RegistroAuditoria.objects.get(modelo='api.tokenapi', objeto_id=str(token.pk))
         self.assertNotIn(token.huella, str(registro.cambios))
+
+
+class CaducidadTokenTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.ana = Usuario.objects.create_user('ana', password='Clave-inicial-segura-1')
+
+    def test_caduca_a_los_90_dias(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        token, secreto = TokenAPI.emitir(self.ana, 'x')
+        self.assertAlmostEqual(
+            token.caduca, timezone.now() + timedelta(days=90), delta=timedelta(minutes=1)
+        )
+        TokenAPI.objects.filter(pk=token.pk).update(caduca=timezone.now() - timedelta(seconds=1))
+        self.assertIsNone(TokenAPI.autenticar(secreto))
+
+    def test_se_revoca_al_cambiar_la_contrasena(self):
+        token, secreto = TokenAPI.emitir(self.ana, 'x')
+        self.ana.set_password('Clave-nueva-segura-2')
+        self.ana.save()
+        token.refresh_from_db()
+        self.assertFalse(token.activo)
+        self.assertIsNone(TokenAPI.autenticar(secreto))
+
+    def test_guardar_sin_cambiar_la_contrasena_no_revoca(self):
+        token, _ = TokenAPI.emitir(self.ana, 'x')
+        self.ana.first_name = 'Ana'
+        self.ana.save()
+        token.refresh_from_db()
+        self.assertTrue(token.activo)
+
+    def test_no_vale_con_cambio_de_clave_pendiente(self):
+        _, secreto = TokenAPI.emitir(self.ana, 'x')
+        Usuario.objects.filter(pk=self.ana.pk).update(debe_cambiar_clave=True)
+        self.assertIsNone(TokenAPI.autenticar(secreto))

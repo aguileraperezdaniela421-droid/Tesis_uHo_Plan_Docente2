@@ -104,18 +104,31 @@ class JefaturaBase:
     ruta = 'estructura:jefaturas'
 
 
+def cargo_gestionable(actor, cargo):
+    """Ni el nombramiento propio, ni el de una cuenta privilegiada, ni un cargo que decide sobre
+    el propio plan se modifican o borran, salvo por un Superadmin."""
+    if actor.is_superuser:
+        return True
+    unidad = getattr(cargo, f'{cargo.campo_unidad}_id')
+    return (
+        permisos.puede_cambiar_acceso(actor, cargo.usuario)
+        and permisos.puede_modificar(actor, cargo.usuario)
+        and not permisos.cargo_en_cadena_propia(actor, unidad, cargo.campo_unidad)
+    )
+
+
 class CargoListaMixin:
     def puede_editar(self, cargo):
-        return permisos.puede_cambiar_acceso(self.request.user, cargo.usuario)
+        return cargo_gestionable(self.request.user, cargo)
 
     def puede_borrar(self, cargo):
-        return cargo.desde >= timezone.localdate() and self.puede_editar(cargo)
+        return cargo.desde > timezone.localdate() and self.puede_editar(cargo)
 
 
 class CargoBorrarMixin:
     def get_queryset(self):
-        # Lo ya iniciado es historial: se cierra con la fecha final, no se borra.
-        return self.model.objects.filter(desde__gte=timezone.localdate())
+        # Lo ya iniciado (también hoy) es historial: se cierra con la fecha final, no se borra.
+        return self.model.objects.filter(desde__gt=timezone.localdate())
 
 
 class CargoFormularioMixin:
@@ -133,7 +146,7 @@ class CargoAjenoMixin:
     def test_func(self):
         if not super().test_func():
             return False
-        return permisos.puede_cambiar_acceso(self.request.user, self.get_object().usuario)
+        return cargo_gestionable(self.request.user, self.get_object())
 
 
 class JefaturaLista(JefaturaBase, CargoListaMixin, crud.ListaView):

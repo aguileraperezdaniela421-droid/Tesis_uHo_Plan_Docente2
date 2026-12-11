@@ -40,15 +40,16 @@
       <div class="card tarjeta-uho">
         <div class="table-responsive">
           <table class="table table-uho align-middle mb-0">
-            <thead><tr><th>Nombre</th><th>Inicio</th><th>Creado</th><th>Último uso</th><th>Estado</th><th></th></tr></thead>
+            <thead><tr><th>Nombre</th><th>Inicio</th><th>Creado</th><th>Caduca</th><th>Último uso</th><th>Estado</th><th></th></tr></thead>
             <tbody>
               {% for token in tokens %}
                 <tr>
                   <td>{{ token.nombre }}</td>
                   <td><code>{{ token.prefijo }}…</code></td>
                   <td class="text-nowrap">{{ token.creado|date:"d/m/Y H:i" }}</td>
+                  <td class="text-nowrap">{{ token.caduca|date:"d/m/Y"|default:"—" }}</td>
                   <td class="text-nowrap">{{ token.ultimo_uso|date:"d/m/Y H:i"|default:"Nunca" }}</td>
-                  <td>{% if token.activo %}<span class="badge badge-uho">Activo</span>{% else %}<span class="badge text-bg-secondary">Revocado el {{ token.revocado|date:"d/m/Y" }}</span>{% endif %}</td>
+                  <td>{% if token.activo %}<span class="badge badge-uho">Activo</span>{% elif token.revocado %}<span class="badge text-bg-secondary">Revocado el {{ token.revocado|date:"d/m/Y" }}</span>{% else %}<span class="badge text-bg-secondary">Caducado</span>{% endif %}</td>
                   <td class="text-end">
                     {% if token.activo %}
                       <form method="post" action="{% url 'api:revocar' token.pk %}">
@@ -58,7 +59,7 @@
                   </td>
                 </tr>
               {% empty %}
-                <tr><td colspan="6" class="text-center text-secondary py-4">No tiene tokens.</td></tr>
+                <tr><td colspan="7" class="text-center text-secondary py-4">No tiene tokens.</td></tr>
               {% endfor %}
             </tbody>
           </table>

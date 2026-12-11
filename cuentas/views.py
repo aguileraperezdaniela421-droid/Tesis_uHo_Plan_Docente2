@@ -114,13 +114,16 @@ class UsuarioDetalleView(SoloAdministradorMixin, DetailView):
             perfil=getattr(cuenta, 'perfil_docente', None),
             puede_modificar=permisos.puede_modificar(actor, cuenta),
             puede_superadmin=actor.is_superuser and actor.pk != cuenta.pk,
-            puede_cambiar_acceso=permisos.puede_cambiar_acceso(actor, cuenta),
+            puede_cambiar_acceso=permisos.puede_cambiar_acceso(actor, cuenta)
+            and permisos.puede_modificar(actor, cuenta),
+            puede_restablecer_clave=permisos.puede_restablecer_clave(actor, cuenta),
             asignaciones=[
                 {
                     'registro': asignacion,
                     'estado': estado_vigencia(asignacion),
                     'retirable': estado_vigencia(asignacion) != 'Finalizada'
                     and permisos.puede_cambiar_acceso(actor, cuenta)
+                    and permisos.puede_modificar(actor, cuenta)
                     and (actor.is_superuser or asignacion.rol == AsignacionRol.Rol.DIRECTIVO),
                 }
                 for asignacion in asignaciones
@@ -157,13 +160,18 @@ class CuentaProtegidaMixin(CuentaMixin):
 
 
 class AccesoAjenoMixin(CuentaMixin):
+    """Roles y perfil: ni los propios ni los de una cuenta privilegiada (salvo el Superadmin)."""
+
     def test_func(self):
-        return super().test_func() and permisos.puede_cambiar_acceso(
-            self.request.user, self.cuenta
+        actor, cuenta = self.request.user, self.cuenta
+        return (
+            super().test_func()
+            and permisos.puede_cambiar_acceso(actor, cuenta)
+            and permisos.puede_modificar(actor, cuenta)
         )
 
 
-class UsuarioEditarView(CuentaProtegidaMixin, SuccessMessageMixin, UpdateView):
+class UsuarioEditarView(ConfirmarClaveMixin, CuentaProtegidaMixin, SuccessMessageMixin, UpdateView):
     model = Usuario
     form_class = EditarUsuarioForm
     encabezado = 'Editar usuario'
@@ -174,9 +182,14 @@ class UsuarioEditarView(CuentaProtegidaMixin, SuccessMessageMixin, UpdateView):
         return {**super().get_form_kwargs(), 'actor': self.request.user}
 
 
-class RestablecerClaveView(ConfirmarClaveMixin, CuentaProtegidaMixin, FormView):
+class RestablecerClaveView(ConfirmarClaveMixin, CuentaMixin, FormView):
     form_class = SetPasswordForm
     encabezado = 'Restablecer contraseña'
+
+    def test_func(self):
+        return super().test_func() and permisos.puede_restablecer_clave(
+            self.request.user, self.cuenta
+        )
 
     def get_form_kwargs(self):
         return {**super().get_form_kwargs(), 'user': self.cuenta}
@@ -188,7 +201,7 @@ class RestablecerClaveView(ConfirmarClaveMixin, CuentaProtegidaMixin, FormView):
         return redirect(self.get_success_url())
 
 
-class PerfilDocenteView(AccesoAjenoMixin, SuccessMessageMixin, UpdateView):
+class PerfilDocenteView(ConfirmarClaveMixin, AccesoAjenoMixin, SuccessMessageMixin, UpdateView):
     form_class = PerfilDocenteForm
     encabezado = 'Perfil docente'
     success_message = 'Perfil docente guardado.'
@@ -219,8 +232,11 @@ class RetirarRolView(ConfirmarClaveMixin, SoloAdministradorMixin, View):
         return reverse('cuentas:usuario', args=[self.asignacion().usuario_id])
 
     def test_func(self):
-        return super().test_func() and permisos.puede_cambiar_acceso(
-            self.request.user, self.asignacion().usuario
+        actor, cuenta = self.request.user, self.asignacion().usuario
+        return (
+            super().test_func()
+            and permisos.puede_cambiar_acceso(actor, cuenta)
+            and permisos.puede_modificar(actor, cuenta)
         )
 
     def post(self, request, pk):

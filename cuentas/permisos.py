@@ -8,7 +8,7 @@
 from django.db.models import Q
 from django.utils import timezone
 
-from estructura.models import Departamento, Jefatura
+from estructura.models import Departamento, Jefatura, ResponsableFacultad, ResponsableSede
 
 from .models import AsignacionRol
 
@@ -37,6 +37,61 @@ def es_privilegiado(usuario):
 def puede_modificar(actor, cuenta):
     """Las cuentas privilegiadas solo las modifica un Superadmin."""
     return actor.is_superuser or (es_administrador(actor) and not es_privilegiado(cuenta))
+
+
+def cuentas_privilegiadas():
+    """Superadmin y administradores (vigentes o programados): solo un Superadmin los gestiona."""
+    from .models import Usuario
+
+    hoy = timezone.localdate()
+    return Usuario.objects.filter(
+        Q(is_superuser=True)
+        | Q(asignaciones__rol=Rol.ADMINISTRADOR, asignaciones__hasta__isnull=True)
+        | Q(asignaciones__rol=Rol.ADMINISTRADOR, asignaciones__hasta__gte=hoy)
+    ).distinct()
+
+
+def unidades_propias(usuario):
+    """Departamentos, facultades y sedes cuyos cargos deciden sobre los planes de esta persona:
+    el de su perfil docente y el de cada uno de sus planes, con su facultad y su sede."""
+    departamentos = set(usuario.planes.values_list('departamento', flat=True))
+    perfil = getattr(usuario, 'perfil_docente', None)
+    if perfil is not None:
+        departamentos.add(perfil.departamento_id)
+    filas = Departamento.objects.filter(pk__in=departamentos).values_list(
+        'pk', 'facultad', 'facultad__sede'
+    )
+    return (
+        {fila[0] for fila in filas}, {fila[1] for fila in filas}, {fila[2] for fila in filas}
+    )
+
+
+def cadena_de_aprobacion(usuario):
+    """Quienes hoy aprueban o evalúan los planes de esta persona (ids de usuario)."""
+    departamentos, facultades, sedes = unidades_propias(usuario)
+    ids = set(Jefatura.objects.vigentes().filter(departamento__in=departamentos)
+              .values_list('usuario', flat=True))
+    ids |= set(ResponsableFacultad.objects.vigentes().filter(facultad__in=facultades)
+               .values_list('usuario', flat=True))
+    ids |= set(ResponsableSede.objects.vigentes().filter(sede__in=sedes)
+               .values_list('usuario', flat=True))
+    ids.discard(usuario.pk)
+    return ids
+
+
+def puede_restablecer_clave(actor, cuenta):
+    """Además de poder modificar la cuenta, nadie (salvo el Superadmin) toca la contraseña de
+    quien aprueba o evalúa su propio plan: podría entrar como esa persona y aprobárselo."""
+    if not puede_modificar(actor, cuenta):
+        return False
+    return actor.is_superuser or cuenta.pk not in cadena_de_aprobacion(actor)
+
+
+def cargo_en_cadena_propia(actor, cargo_o_unidad, campo):
+    """¿El cargo (o la unidad) decide sobre los planes del propio actor?"""
+    departamentos, facultades, sedes = unidades_propias(actor)
+    unidad_id = getattr(cargo_o_unidad, 'pk', cargo_o_unidad)
+    return unidad_id in {'departamento': departamentos, 'facultad': facultades, 'sede': sedes}[campo]
 
 
 def puede_cambiar_acceso(actor, cuenta):

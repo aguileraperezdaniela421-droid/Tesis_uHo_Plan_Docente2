@@ -381,8 +381,9 @@ class SegregacionDeFuncionesTests(Base):
         self.assertFalse(Jefatura.objects.exists())
 
     def test_no_toca_su_propia_jefatura(self):
+        # Empieza mañana: aún se podría borrar, así que decide el permiso (no el historial).
         propia = Jefatura.objects.create(
-            usuario=self.admin, departamento=self.programacion, desde=self.hoy
+            usuario=self.admin, departamento=self.programacion, desde=self.hoy + timedelta(days=1)
         )
 
         editar = self.client.post(
