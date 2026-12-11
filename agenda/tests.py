@@ -351,5 +351,5 @@ class IntegracionPlanTests(AgendaBase):
             reverse('planes:actividad_borrar', args=[self.clases.pk]), follow=True
         )
         self.assertRedirects(respuesta, reverse('planes:detalle', args=[self.mi_plan.pk]))
-        self.assertContains(respuesta, 'Tiene tareas o evidencias registradas')
+        self.assertContains(respuesta, 'Tiene tareas, evidencias o avances registrados')
         self.assertTrue(type(self.clases).objects.filter(pk=self.clases.pk).exists())

@@ -8,5 +8,6 @@ urlpatterns = [
     path('planes/', include('planes.urls')),
     path('importaciones/', include('importaciones.urls')),
     path('agenda/', include('agenda.urls')),
+    path('seguimiento/', include('seguimiento.urls')),
     path('', include('core.urls')),
 ]

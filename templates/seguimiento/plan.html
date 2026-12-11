@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block titulo %}Seguimiento del plan{% endblock %}
+
+{% block contenido %}
+  {% url 'planes:detalle' plan.pk as url_plan %}
+  <h1 class="h3 titulo-uho mb-1">Seguimiento del plan {{ plan.curso }}</h1>
+  <p class="text-secondary">{{ plan.profesor.nombre_visible }} · {{ plan.departamento }}</p>
+  <div class="card tarjeta-uho mb-3">
+    <div class="table-responsive">
+      <table class="table table-uho align-middle mb-0">
+        <thead><tr><th>Dimensión</th><th>Horas previstas</th><th>Horas ejecutadas</th><th style="width: 35%">Avance</th></tr></thead>
+        <tbody>
+          {% for fila in filas %}
+            <tr>
+              <td>{{ fila.nombre }}</td>
+              <td>{{ fila.previstas }}</td>
+              <td>{{ fila.ejecutadas }}</td>
+              <td>{% include "seguimiento/_barra.html" with valor=fila.avance only %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="text-center text-secondary py-4">El plan aún no tiene actividades.</td></tr>
+          {% endfor %}
+        </tbody>
+        <tfoot><tr class="fw-semibold"><td>Total del plan</td><td>{{ previstas }}</td><td>{{ ejecutadas }}</td><td>{% include "seguimiento/_barra.html" with valor=total only %}</td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+  <p class="small text-secondary">El avance de cada dimensión es el promedio de sus actividades ponderado por las horas previstas. Las tareas extraordinarias no suman a ninguna actividad.</p>
+  {% include "partials/botones.html" with tipo="secundario" url=url_plan texto="Volver al plan" only %}
+{% endblock %}

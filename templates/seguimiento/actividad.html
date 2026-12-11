@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block titulo %}Avance de la actividad{% endblock %}
+
+{% block contenido %}
+  {% url 'planes:detalle' plan.pk as url_plan %}
+  <h1 class="h3 titulo-uho mb-1">{{ actividad.descripcion }}</h1>
+  <p class="text-secondary">{{ actividad.dimension }} · Plan {{ plan.curso }} de {{ plan.profesor.nombre_visible }}</p>
+
+  <div class="card tarjeta-uho mb-3"><div class="card-body">
+    <dl class="row mb-0">
+      <dt class="col-sm-3">Avance</dt><dd class="col-sm-9">{% include "seguimiento/_barra.html" with valor=porcentaje only %}</dd>
+      <dt class="col-sm-3">Estado</dt><dd class="col-sm-9">{% if actual %}{{ actual.get_estado_display }}{% if actual.cantidad is not None %} · {{ actual.cantidad|floatformat:"-1" }}{% if actividad.meta_cantidad is not None %} de {{ actividad.meta_cantidad|floatformat:"-1" }}{% endif %}{% endif %}{% else %}Sin avances registrados{% endif %}</dd>
+      <dt class="col-sm-3">Indicador y meta</dt><dd class="col-sm-9">{{ actividad.nombre_indicador|default:"—" }}{% if actividad.meta %} · {{ actividad.meta }}{% endif %}</dd>
+      <dt class="col-sm-3">Horas</dt><dd class="col-sm-9">{{ ejecutadas }} ejecutadas de {{ actividad.horas_previstas }} previstas</dd>
+      <dt class="col-sm-3">Fecha límite</dt><dd class="col-sm-9">{{ actividad.fecha_limite|date:"d/m/Y" }}</dd>
+    </dl>
+  </div></div>
+
+  {% if form %}
+    <div class="card tarjeta-uho mb-3"><div class="card-body">
+      <h2 class="h6 titulo-uho">Registrar avance</h2>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+        {% for field in form %}{% include "partials/form_field.html" with field=field %}{% endfor %}
+        {% include "partials/botones.html" with tipo="guardar" texto="Guardar avance" only %}
+      </form>
+    </div></div>
+  {% endif %}
+
+  <div class="card tarjeta-uho mb-3">
+    <div class="card-body pb-0"><h2 class="h6 titulo-uho">Historial</h2></div>
+    <div class="table-responsive">
+      <table class="table table-uho align-middle mb-0">
+        <thead><tr><th>Fecha</th><th>Estado</th><th>Cantidad</th><th>Comentario</th><th>Registrado por</th></tr></thead>
+        <tbody>
+          {% for avance in historial %}
+            <tr>
+              <td class="text-nowrap">{{ avance.fecha|date:"d/m/Y" }}</td>
+              <td>{{ avance.get_estado_display }}</td>
+              <td>{{ avance.cantidad|floatformat:"-1"|default:"—" }}</td>
+              <td>{{ avance.comentario }}</td>
+              <td class="small text-secondary">{{ avance.autor.nombre_visible }} · {{ avance.creado|date:"d/m/Y H:i" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-center text-secondary py-4">Aún no hay avances.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "partials/botones.html" with tipo="secundario" url=url_plan texto="Volver al plan" only %}
+{% endblock %}

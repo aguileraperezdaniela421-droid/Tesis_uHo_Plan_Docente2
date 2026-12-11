@@ -18,6 +18,8 @@ from django.views.generic import (
     UpdateView,
 )
 
+from seguimiento.servicios import resumen_plan
+
 from . import flujo, servicios
 from .forms import ActividadForm, CopiarForm, CrearPlanForm, ObservacionesForm
 from .models import ActividadPlan, Plan, VersionPlan
@@ -92,14 +94,17 @@ class PlanDetalleView(DetailView):
                 'dimension', 'tipo', 'indicador', 'actividad_superior'
             ).annotate(ejecutadas=Sum('tareas__horas'))
         )
+        _, avance_total, porcentajes = resumen_plan(self.object)
         horas = {}
         for actividad in actividades:
+            actividad.avance = porcentajes[actividad.pk]
             nombre = actividad.dimension.nombre
             horas[nombre] = horas.get(nombre, 0) + actividad.horas_previstas
         contexto.update(
             actividades=actividades,
             horas_por_dimension=sorted(horas.items()),
             horas_total=sum(horas.values()),
+            avance_total=avance_total,
             # La agenda se abre con la primera versión aprobada (ver agenda.permisos).
             agenda_abierta=self.object.versiones.exists(),
             **_acciones(self.object, self.request.user),
@@ -162,7 +167,7 @@ class ActividadBorrarView(MiActividadMixin, SuccessMessageMixin, DeleteView):
             return super().form_valid(form)
         except ProtectedError:
             messages.error(
-                self.request, 'Tiene tareas o evidencias registradas en la agenda: no se puede borrar.'
+                self.request, 'Tiene tareas, evidencias o avances registrados: no se puede borrar.'
             )
             return redirect(self.get_success_url())
 
