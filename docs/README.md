@@ -24,7 +24,6 @@ orden descrito en [diseno.md](diseno.md).
 | `notificaciones/` | Avisos internos, correo configurable y alertas de atraso (ver [notificaciones.md](notificaciones.md)) |
 | `reportes/` | Búsquedas de planes y actividades y tablero por ámbito (ver [consultas.md](consultas.md)); exportaciones en PDF y Excel ([reportes.md](reportes.md)) |
 | `api/` | API JSON de solo lectura con tokens personales (ver [api.md](api.md)) |
-| `docs/modelo_datos.md` | Entidades, campos, relaciones y restricciones ([modelo_datos.md](modelo_datos.md)), generado desde el código |
 | `templates/` | `base.html` y componentes reutilizables en `partials/` |
 | `static/` | Estilos (`css/uho.css`), logo y Bootstrap |
 

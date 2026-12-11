@@ -130,7 +130,8 @@ Entidades del *modelo mínimo de datos* (sección 8 de la ficha) y dónde están
 ## 3. Diagrama general
 
 Relaciones entre entidades, sin los atributos. Se omiten las relaciones con `Usuario` (quién creó,
-aprobó o evaluó), que aparecen en el diagrama de cada módulo.
+aprobó o evaluó), que aparecen en el diagrama de cada módulo. Por eso no figuran aquí `Usuario` ni
+las entidades que solo se relacionan con él ({fuera}); se detallan en su módulo.
 
 {diagrama}
 
@@ -147,6 +148,8 @@ def _tipo(campo):
         return f'→ {campo.related_model.__name__} (único)'
     if isinstance(campo, models.ForeignKey):
         return f'→ {campo.related_model.__name__}'
+    if isinstance(campo, models.EmailField):
+        return 'Correo'
     if isinstance(campo, models.CharField):
         return f'Texto ({campo.max_length})'
     if isinstance(campo, models.TextField):
@@ -169,8 +172,6 @@ def _tipo(campo):
         return 'Archivo'
     if isinstance(campo, models.GenericIPAddressField):
         return 'Dirección IP'
-    if isinstance(campo, models.EmailField):
-        return 'Correo'
     return type(campo).__name__
 
 
@@ -182,7 +183,8 @@ def _obligatorio(campo):
 
 
 def _detalle(campo):
-    partes = [str(campo.verbose_name).capitalize()]
+    nombre = str(campo.verbose_name)
+    partes = [nombre[:1].upper() + nombre[1:]]
     if campo.help_text:
         partes.append(str(campo.help_text).rstrip('.') + '.')
     if campo.choices and not campo.is_relation:
@@ -191,7 +193,7 @@ def _detalle(campo):
         partes.append('Automática al crear.')
     elif getattr(campo, 'auto_now', False):
         partes.append('Automática al guardar.')
-    if campo.unique and not campo.primary_key:
+    if campo.unique and not campo.primary_key and not isinstance(campo, models.OneToOneField):
         partes.append('Única.')
     texto = '. '.join(p.rstrip('.') for p in partes) + '.'
     return texto.replace('|', '\\|').replace('\n', ' ')
@@ -230,7 +232,9 @@ def _relaciones(modelos, sin_usuario=False):
 def _restricciones(modelo):
     lineas = []
     for restriccion in modelo._meta.constraints:
-        mensaje = getattr(restriccion, 'violation_error_message', '') or ''
+        mensaje = str(getattr(restriccion, 'violation_error_message', '') or '')
+        if mensaje == str(restriccion.default_violation_error_message):
+            mensaje = ''
         if isinstance(restriccion, models.UniqueConstraint):
             campos = ', '.join(f'`{c}`' for c in restriccion.fields) or 'expresión'
             tipo = f'Única ({campos})'
@@ -238,7 +242,7 @@ def _restricciones(modelo):
                 tipo += ' cuando se cumple una condición'
         else:
             tipo = 'Comprobación'
-        mensaje = f': {mensaje}' if mensaje and 'violates' not in mensaje else ''
+        mensaje = f': {mensaje}' if mensaje else ''
         lineas.append(f'- `{restriccion.name}` — {tipo}{mensaje}')
     return lineas
 
@@ -274,11 +278,22 @@ def generar():
     faltan = [m.__name__ for m in todos if m.__name__ not in DESCRIPCIONES]
     if faltan:
         raise ValueError(f'Falta la descripción de: {", ".join(faltan)} (DESCRIPCIONES).')
+    sin_protect = [
+        f'{c.model.__name__}.{c.name}' for m in todos for c in _campos(m)
+        if c.is_relation and c.remote_field.on_delete is not models.PROTECT
+    ]
+    if sin_protect:
+        raise ValueError(f'El documento afirma que todo usa PROTECT; no lo hacen: {sin_protect}')
     inmutables = ', '.join(f'`{m.__name__}`' for m in todos if issubclass(m, Inmutable))
+    relaciones = _relaciones(todos, sin_usuario=True)
+    dibujadas = {parte for linea in relaciones for parte in linea.split()[:3:2]}
+    fuera = ', '.join(
+        f'`{m.__name__}`' for m in todos if m.__name__ not in dibujadas | {'Usuario'}
+    )
     texto = ENTRADA.format(
         total=len(todos), modulos=len(MODULOS), inmutables=inmutables,
         ficha='\n'.join(f'| {a} | {b} |' for a, b in FICHA),
-        diagrama=_diagrama(_relaciones(todos, sin_usuario=True)),
+        diagrama=_diagrama(relaciones), fuera=fuera,
     )
     secciones = []
     for numero, modulo in enumerate(MODULOS, start=1):

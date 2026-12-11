@@ -44,7 +44,8 @@ Entidades del *modelo mínimo de datos* (sección 8 de la ficha) y dónde están
 ## 3. Diagrama general
 
 Relaciones entre entidades, sin los atributos. Se omiten las relaciones con `Usuario` (quién creó,
-aprobó o evaluó), que aparecen en el diagrama de cada módulo.
+aprobó o evaluó), que aparecen en el diagrama de cada módulo. Por eso no figuran aquí `Usuario` ni
+las entidades que solo se relacionan con él (`Notificacion`, `RegistroAuditoria`, `TokenAPI`); se detallan en su módulo.
 
 ```mermaid
 erDiagram
@@ -131,11 +132,11 @@ Tabla `cuentas_usuario`.
 | `username` | Texto (150) | Sí | Nombre de usuario. Requerido. 150 carácteres como máximo. Únicamente letras, dígitos y @/./+/-/_ . Única. |
 | `first_name` | Texto (150) | No | Nombre. |
 | `last_name` | Texto (150) | No | Apellidos. |
-| `email` | Texto (254) | No | Dirección de correo electrónico. |
+| `email` | Correo | No | Dirección de correo electrónico. |
 | `is_staff` | Sí/No | No | Es staff. Indica si el usuario puede entrar en este sitio de administración. |
 | `is_active` | Sí/No | No | Activo. Indica si el usuario debe ser tratado como activo. Desmarque esta opción en lugar de borrar la cuenta. |
 | `date_joined` | Fecha y hora | No | Fecha de alta. |
-| `aga_id` | Texto (150) | No | Identificador aga. Única. |
+| `aga_id` | Texto (150) | No | Identificador AGA. Única. |
 | `debe_cambiar_clave` | Sí/No | No | Debe cambiar la contraseña. |
 
 #### PerfilDocente
@@ -146,7 +147,7 @@ Tabla `cuentas_perfildocente`.
 
 | Campo | Tipo | Obligatorio | Descripción |
 |---|---|---|---|
-| `usuario` | → Usuario (único) | Sí | Usuario. Única. |
+| `usuario` | → Usuario (único) | Sí | Usuario. |
 | `departamento` | → Departamento | Sí | Departamento. |
 | `categoria` | Texto (12) | Sí | Categoría docente. Valores: Instructor, Asistente, Auxiliar, Titular. |
 | `activo` | Sí/No | No | Activo como docente. |
@@ -521,7 +522,7 @@ Tabla `planes_versionplan`.
 
 Restricciones:
 
-- `version_unica_por_plan` — Única (`plan`, `numero`): No se cumple la restricción "%(name)s".
+- `version_unica_por_plan` — Única (`plan`, `numero`)
 
 #### Decision
 
@@ -583,7 +584,7 @@ Tabla `importaciones_archivoimportado`.
 | `version` | Entero ≥ 0 | Sí | Versión. |
 | `archivo` | Archivo | No | Archivo. |
 | `nombre_original` | Texto (255) | Sí | Nombre del archivo. |
-| `hash_sha256` | Texto (64) | Sí | Hash sha-256. |
+| `hash_sha256` | Texto (64) | Sí | Hash SHA-256. |
 | `estado` | Texto (10) | No | Estado. Valores: Pendiente, Confirmado, Descartado. |
 | `filas` | JSON | No | Filas leídas. |
 | `subido_por` | → Usuario | No | Subido por. |
@@ -593,7 +594,7 @@ Tabla `importaciones_archivoimportado`.
 
 Restricciones:
 
-- `archivo_version_unica_por_plan` — Única (`plan`, `version`): No se cumple la restricción "%(name)s".
+- `archivo_version_unica_por_plan` — Única (`plan`, `version`)
 
 #### ActividadInstitucional
 
@@ -615,7 +616,7 @@ Tabla `importaciones_actividadinstitucional`.
 
 Restricciones:
 
-- `actividad_codigo_unico_por_plan` — Única (`plan`, `codigo`): No se cumple la restricción "%(name)s".
+- `actividad_codigo_unico_por_plan` — Única (`plan`, `codigo`)
 
 
 ### 4.6. Agenda diaria (`agenda`)
@@ -732,7 +733,7 @@ Tabla `evaluaciones_autoevaluacion`.
 
 Restricciones:
 
-- `autoevaluacion_unica_por_semestre` — Única (`plan`, `semestre`): No se cumple la restricción "%(name)s".
+- `autoevaluacion_unica_por_semestre` — Única (`plan`, `semestre`)
 
 #### EvaluacionParcial
 
@@ -755,7 +756,7 @@ Tabla `evaluaciones_evaluacionparcial`.
 
 Restricciones:
 
-- `evaluacion_unica_por_semestre` — Única (`plan`, `semestre`): No se cumple la restricción "%(name)s".
+- `evaluacion_unica_por_semestre` — Única (`plan`, `semestre`)
 
 #### CierreAnual
 
@@ -772,7 +773,7 @@ Tabla `evaluaciones_cierreanual`.
 | `avance` | Decimal (5,1) | No | Avance del plan. |
 | `evaluador` | → Usuario | Sí | Evaluador. |
 | `fecha` | Fecha y hora | No | Fecha. Automática al crear. |
-| `plan` | → Plan (único) | Sí | Plan. Única. |
+| `plan` | → Plan (único) | Sí | Plan. |
 
 
 ### 4.9. Notificaciones (`notificaciones`)
@@ -801,7 +802,7 @@ Tabla `notificaciones_notificacion`.
 
 Restricciones:
 
-- `notificacion_clave_unica` — Única (`destinatario`, `clave`) cuando se cumple una condición: No se cumple la restricción "%(name)s".
+- `notificacion_clave_unica` — Única (`destinatario`, `clave`) cuando se cumple una condición
 
 
 ### 4.10. Auditoría (`auditoria`)
@@ -824,7 +825,7 @@ Tabla `auditoria_registroauditoria`.
 | `fecha` | Fecha y hora | No | Fecha. Automática al crear. |
 | `usuario` | → Usuario | No | Usuario. |
 | `nombre_usuario` | Texto (150) | No | Usuario. |
-| `ip` | Dirección IP | No | Dirección ip. |
+| `ip` | Dirección IP | No | Dirección IP. |
 | `accion` | Texto (10) | Sí | Acción. Valores: Creación, Modificación, Borrado, Entrada, Entrada fallida, Salida. |
 | `modelo` | Texto (60) | No | Tipo de registro. |
 | `objeto_id` | Texto (40) | No | Objeto id. |
