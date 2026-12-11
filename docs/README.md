@@ -172,6 +172,11 @@ Abrir <http://127.0.0.1:8000/>. En Linux, activar con `source .venv/bin/activate
 
 Pruebas: `python manage.py test`.
 
+**Pruebas automáticas:** en cada push, GitHub Actions ejecuta toda la suite dos veces: con SQLite,
+como en desarrollo, y con PostgreSQL 16 en modo producción (`DEBUG=False` y estáticos
+recopilados). Si una prueba falla, su error aparece como anotación en la página de la ejecución
+(pestaña *Actions*). La configuración está en `.github/workflows/pruebas.yml`.
+
 ## Producción en la intranet
 
 El procedimiento completo, para **Linux y Windows**, está en [despliegue.md](despliegue.md):

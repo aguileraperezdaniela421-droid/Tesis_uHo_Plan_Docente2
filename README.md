@@ -1,5 +1,7 @@
 # UHo PlanDocente
 
+[![Pruebas](https://github.com/aguileraperezdaniela421-droid/Tesis_uHo_Plan_Docente2/actions/workflows/pruebas.yml/badge.svg?branch=develop)](https://github.com/aguileraperezdaniela421-droid/Tesis_uHo_Plan_Docente2/actions/workflows/pruebas.yml)
+
 Sistema web para la elaboración, aprobación, seguimiento y evaluación de los planes individuales
 de trabajo docente de la Universidad de Holguín.
 
