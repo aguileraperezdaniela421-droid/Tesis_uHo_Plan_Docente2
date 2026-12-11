@@ -54,15 +54,19 @@ class Command(BaseCommand):
         with tempfile.TemporaryDirectory() as temporal:
             base = self._base_de_datos(Path(temporal))
             parcial = archivo.with_suffix('.zip.parcial')
-            with zipfile.ZipFile(parcial, 'w', zipfile.ZIP_DEFLATED) as comprimido:
-                comprimido.write(base, base.name)
-                media = Path(settings.MEDIA_ROOT)
-                if media.exists():
-                    for ruta in sorted(media.rglob('*')):
-                        if ruta.is_file():
-                            comprimido.write(ruta, Path('media') / ruta.relative_to(media))
-            # Solo un respaldo completo lleva el nombre definitivo.
-            parcial.replace(archivo)
+            try:
+                with zipfile.ZipFile(parcial, 'w', zipfile.ZIP_DEFLATED) as comprimido:
+                    comprimido.write(base, base.name)
+                    media = Path(settings.MEDIA_ROOT)
+                    if media.exists():
+                        for ruta in sorted(media.rglob('*')):
+                            if ruta.is_file():
+                                comprimido.write(ruta, Path('media') / ruta.relative_to(media))
+                # Solo un respaldo completo lleva el nombre definitivo.
+                parcial.replace(archivo)
+            finally:
+                # Si algo falló (disco lleno, permisos…), no quedan restos que se acumulen.
+                parcial.unlink(missing_ok=True)
         self._borrar_antiguos(destino, conservar)
         tamano = archivo.stat().st_size / 1024 / 1024
         self.stdout.write(self.style.SUCCESS(f'Respaldo creado: {archivo} ({tamano:.1f} MB)'))

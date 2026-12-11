@@ -4,7 +4,7 @@ Cada informe arma sus tablas (título, encabezados y filas) y elige el formato; 
 el aspecto común: cabecera institucional, fecha de emisión, números de página y tipos de celda.
 """
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 from io import BytesIO
 from pathlib import Path
@@ -16,6 +16,7 @@ from django.utils.text import slugify
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4, landscape
@@ -40,6 +41,8 @@ TIPOS = {
 }
 # Un texto que empieza así se interpretaría como fórmula en una hoja de cálculo.
 INICIO_FORMULA = ('=', '+', '-', '@', '\t', '\r')
+# La fuente estándar del PDF (WinAnsi) no tiene estos caracteres.
+SUSTITUTOS = {'→': '›', '≥': '>=', '≤': '<=', '≠': '!=', '✓': 'Sí', '✔': 'Sí', '✗': 'No'}
 
 
 @dataclass
@@ -61,14 +64,35 @@ def _texto(valor):
     return str(valor)
 
 
+def texto_pdf(texto):
+    """Texto que la fuente del PDF puede dibujar: sustituye o marca con «?» lo que no tiene."""
+    resultado = []
+    for caracter in texto:
+        try:
+            caracter.encode('cp1252')
+            resultado.append(caracter)
+        except UnicodeEncodeError:
+            resultado.append(SUSTITUTOS.get(caracter, '?'))
+    return ''.join(resultado)
+
+
+def _recortar(texto, ancho):
+    """Una fila de tabla no puede partirse entre páginas: el texto se recorta según el ancho de
+    su columna (unas 26 líneas, con margen para el ajuste de palabras) para que quepa en una
+    página apaisada. El texto completo está en el Excel."""
+    limite = max(int((ancho - 6) / 5), 8) * 26
+    return texto if len(texto) <= limite else texto[:limite].rstrip() + ' […]'
+
+
 def _celda(valor):
-    """Valor seguro para openpyxl: números y fechas con su tipo, textos sin fórmulas."""
+    """Valor seguro para openpyxl: números y fechas con su tipo, textos limpios."""
     if isinstance(valor, Decimal):
         return float(valor)
     if isinstance(valor, datetime) and timezone.is_aware(valor):
         return timezone.localtime(valor).replace(tzinfo=None)
-    if isinstance(valor, str) and valor.startswith(INICIO_FORMULA):
-        return f"'{valor}"
+    if isinstance(valor, str):
+        # Los caracteres de control (salvo tabulador y saltos de línea) no caben en un XLSX.
+        return ILLEGAL_CHARACTERS_RE.sub('', valor)
     return valor
 
 
@@ -96,11 +120,16 @@ def a_xlsx(tablas):
             celda.alignment = Alignment(vertical='center', wrap_text=True)
         for fila in tabla.filas:
             hoja.append([_celda(valor) for valor in fila])
-            for celda in hoja[hoja.max_row]:
+            for celda, original in zip(hoja[hoja.max_row], fila):
                 if isinstance(celda.value, str):
+                    # Siempre texto: un «=…» escrito por un usuario no se ejecuta como fórmula.
                     celda.data_type = 's'
-                elif isinstance(celda.value, datetime):
-                    celda.number_format = 'DD/MM/YYYY' if not celda.value.time() else 'DD/MM/YYYY HH:MM'
+                    celda.quotePrefix = celda.value.startswith(INICIO_FORMULA)
+                elif isinstance(original, datetime):
+                    con_hora = celda.value.time() != time(0)
+                    celda.number_format = 'DD/MM/YYYY HH:MM' if con_hora else 'DD/MM/YYYY'
+                elif isinstance(original, date):
+                    celda.number_format = 'DD/MM/YYYY'
         for indice, titulo in enumerate(tabla.encabezados, start=1):
             valores = [len(_texto(titulo))] + [
                 len(_texto(f[indice - 1])) for f in tabla.filas if len(f) >= indice
@@ -164,22 +193,28 @@ def a_pdf(titulo, subtitulo, tablas, notas=()):
         imagen.hAlign = 'LEFT'
         historia.append(imagen)
     historia.append(Spacer(1, 6))
-    historia.append(Paragraph(escape(titulo), estilos['titulo']))
+    historia.append(Paragraph(escape(texto_pdf(titulo)), estilos['titulo']))
     if subtitulo:
-        historia.append(Paragraph(escape(subtitulo), estilos['subtitulo']))
+        historia.append(Paragraph(escape(texto_pdf(subtitulo)), estilos['subtitulo']))
     for nota in notas:
-        historia.append(Paragraph(escape(nota), estilos['nota']))
+        historia.append(Paragraph(escape(texto_pdf(nota)), estilos['nota']))
     disponible = documento.width
     for tabla in tablas:
-        historia.append(Paragraph(escape(tabla.titulo), estilos['seccion']))
-        filas = [[Paragraph(escape(str(e)), estilos['cabecera']) for e in tabla.encabezados]]
+        historia.append(Paragraph(escape(texto_pdf(tabla.titulo)), estilos['seccion']))
+        filas = [[Paragraph(escape(texto_pdf(str(e))), estilos['cabecera']) for e in tabla.encabezados]]
+        anchos = _anchos(tabla, disponible)
         filas += [
-            [Paragraph(escape(_texto(v)).replace('\n', '<br/>'), estilos['celda']) for v in fila]
+            [
+                Paragraph(
+                    escape(texto_pdf(_recortar(_texto(valor), ancho))).replace('\n', '<br/>'),
+                    estilos['celda'],
+                )
+                for valor, ancho in zip(fila, anchos)
+            ]
             for fila in tabla.filas
         ]
         if len(filas) == 1:
             filas.append([Paragraph('Sin datos.', estilos['celda'])] + [''] * (len(tabla.encabezados) - 1))
-        anchos = _anchos(tabla, disponible)
         cuerpo = LongTable(filas, colWidths=anchos, repeatRows=1)
         cuerpo.setStyle(TableStyle([
             ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor(f'#{AZUL}')),

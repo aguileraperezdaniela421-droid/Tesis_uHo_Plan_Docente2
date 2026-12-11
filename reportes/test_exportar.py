@@ -28,7 +28,8 @@ class ExportarTests(SimpleTestCase):
 
     def test_xlsx_no_ejecuta_formulas_inyectadas(self):
         hoja = load_workbook(BytesIO(a_xlsx(self.tablas())))['Actividades']
-        self.assertEqual(hoja['A3'].value, '\'=HYPERLINK("http://x")')
+        # Se guarda tal cual pero como texto: Excel no lo ejecuta y no se ve un apóstrofo.
+        self.assertEqual(hoja['A3'].value, '=HYPERLINK("http://x")')
         self.assertEqual(hoja['A3'].data_type, 's')
 
     def test_xlsx_nombres_de_hoja_largos_o_repetidos(self):

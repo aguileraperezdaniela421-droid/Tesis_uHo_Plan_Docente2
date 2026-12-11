@@ -3,9 +3,11 @@
 El correo se configura con las variables CORREO_* de `.env` (ver docs/notificaciones.md). Un fallo
 del servidor de correo se registra en el log y nunca interrumpe la operación que generó el aviso.
 """
+import hashlib
 import logging
 
 from django.conf import settings
+from django.core.cache import cache
 from django.core.mail import send_mail
 from django.db import transaction
 
@@ -33,7 +35,15 @@ def notificar(destinatarios, texto, url='', clave=''):
     return creados
 
 
+CORREO_CAIDO = 'notificaciones:correo-caido'
+PAUSA_TRAS_FALLO = 5 * 60  # segundos
+
+
 def _enviar_correo(aviso):
+    # Si el servidor de correo acaba de fallar, no se reintenta durante un rato: cada intento
+    # haría esperar hasta EMAIL_TIMEOUT a quien aprueba o evalúa. El aviso interno ya existe.
+    if cache.get(CORREO_CAIDO):
+        return
     enlace = f'{settings.SITIO_URL.rstrip("/")}{aviso.url}' if aviso.url else settings.SITIO_URL
     cuerpo = (
         f'{aviso.texto}\n\nConsúltelo en UHo PlanDocente: {enlace}\n\n'
@@ -45,6 +55,7 @@ def _enviar_correo(aviso):
         )
     except Exception:  # El correo es una copia: su fallo no debe afectar al sistema.
         log.exception('No se pudo enviar el correo del aviso %s', aviso.pk)
+        cache.set(CORREO_CAIDO, True, PAUSA_TRAS_FALLO)
 
 
 def avisos_diarios(hoy=None):
@@ -67,7 +78,10 @@ def avisos_diarios(hoy=None):
 
     hoy = hoy or timezone.localdate()
     dias = Configuracion.actual().dias_aviso
-    abiertos = Plan.objects.filter(versiones__isnull=False, cierre__isnull=True).distinct()
+    # Planes aprobados, sin cierre y de cursos que no han terminado.
+    abiertos = Plan.objects.filter(
+        versiones__isnull=False, cierre__isnull=True, curso__fin__gte=hoy
+    ).distinct()
     creados = 0
 
     semestres = Semestre.objects.filter(
@@ -113,7 +127,8 @@ def avisos_diarios(hoy=None):
                 f'La actividad «{actividad.descripcion}» venció el '
                 f'{actividad.fecha_limite:%d/%m/%Y} sin cumplirse.',
                 reverse('seguimiento:actividad', args=[actividad.pk]),
-                clave=f'atraso-{actividad.pk}',
+                # Con la fecha: si se aplaza y vuelve a vencer, se avisa de nuevo.
+                clave=f'atraso-{actividad.pk}-{actividad.fecha_limite:%Y%m%d}',
             ))
         if atrasos:
             cantidad = len(atrasos)
@@ -122,6 +137,9 @@ def avisos_diarios(hoy=None):
                 [flujo.aprobador(plan)],
                 f'El plan {plan.curso} de {plan.profesor.nombre_visible} tiene {cantidad} {plural}.',
                 reverse('seguimiento:plan', args=[plan.pk]),
-                clave=f'atrasos-{plan.pk}-{cantidad}',
+                # Según qué actividades están atrasadas, no solo cuántas: otro conjunto, otro aviso.
+                clave=f'atrasos-{plan.pk}-' + hashlib.sha256(
+                    ','.join(str(a.pk) for a in sorted(atrasos, key=lambda a: a.pk)).encode()
+                ).hexdigest()[:16],
             ))
     return creados

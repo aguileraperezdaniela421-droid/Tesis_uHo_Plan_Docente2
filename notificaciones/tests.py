@@ -1,6 +1,7 @@
 from unittest import mock
 
 from django.core import mail
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 
 from cuentas.models import Usuario
@@ -10,6 +11,9 @@ from .servicios import notificar
 
 
 class NotificarTests(TestCase):
+    def setUp(self):
+        cache.clear()  # Sin el «correo caído» que pueda haber dejado otra prueba.
+
     @classmethod
     def setUpTestData(cls):
         cls.ana = Usuario.objects.create_user('ana', email='ana@uho.edu.cu')

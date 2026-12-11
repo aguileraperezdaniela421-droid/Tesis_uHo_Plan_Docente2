@@ -179,8 +179,13 @@ def consolidado(usuario, curso, agrupar='departamento'):
     )
 
     def grupo(plan):
-        unidad = plan.departamento if agrupar == 'departamento' else plan.departamento.facultad.sede
-        return unidad.nombre
+        """(etiqueta, id): se agrupa por id, porque dos departamentos de facultades distintas
+        pueden llamarse igual; la etiqueta los distingue."""
+        if agrupar == 'departamento':
+            departamento = plan.departamento
+            return f'{departamento.nombre} ({departamento.facultad.nombre})', departamento.pk
+        sede = plan.departamento.facultad.sede
+        return sede.nombre, sede.pk
 
     aprobados = set(
         Plan.objects.filter(pk__in=[p.pk for p in planes], versiones__isnull=False)
@@ -222,5 +227,5 @@ def consolidado(usuario, curso, agrupar='departamento'):
     grupos = {}
     for plan in planes:
         grupos.setdefault(grupo(plan), []).append(plan)
-    filas = [fila(nombre, miembros) for nombre, miembros in sorted(grupos.items())]
+    filas = [fila(clave[0], miembros) for clave, miembros in sorted(grupos.items())]
     return filas, fila('Total', planes), semestres

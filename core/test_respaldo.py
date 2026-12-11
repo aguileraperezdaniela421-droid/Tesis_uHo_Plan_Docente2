@@ -83,3 +83,14 @@ class RespaldarTests(TransactionTestCase):
             '--username', 'plan', '--file', 'salida.dump', 'plandocente',
         ])
         self.assertEqual(entorno['PGPASSWORD'], 'secreta')
+
+
+class RespaldoFallidoTests(TransactionTestCase):
+    def test_un_respaldo_fallido_no_deja_restos(self):
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as carpeta:
+            with mock.patch('zipfile.ZipFile.write', side_effect=OSError('Disco lleno')):
+                with self.assertRaises(OSError):
+                    call_command('respaldar', destino=carpeta, stdout=StringIO())
+            self.assertEqual(list(Path(carpeta).iterdir()), [])

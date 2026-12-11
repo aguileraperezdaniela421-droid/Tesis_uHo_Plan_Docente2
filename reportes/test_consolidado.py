@@ -21,7 +21,7 @@ class ConsolidadoTests(ReportesBase):
         datos = filas(self.bajar(self.directivo, agrupar='departamento'))
         self.assertEqual(datos[0][:3], ['Departamento', 'Planes', 'Aprobados'])
         self.assertEqual([f[:3] for f in datos[1:]], [
-            ['Programación', 1, 1], ['Redes', 1, 0], ['Total', 2, 1],
+            ['Programación (Informática)', 1, 1], ['Redes (Informática)', 1, 0], ['Total', 2, 1],
         ])
 
     def test_por_sede(self):
@@ -30,7 +30,7 @@ class ConsolidadoTests(ReportesBase):
 
     def test_el_jefe_solo_su_departamento(self):
         datos = filas(self.bajar(self.jefe))
-        self.assertEqual([f[0] for f in datos[1:]], ['Programación', 'Total'])
+        self.assertEqual([f[0] for f in datos[1:]], ['Programación (Informática)', 'Total'])
 
     def test_pdf_y_permisos(self):
         self.assertTrue(self.bajar(self.directivo, 'pdf').content.startswith(b'%PDF'))

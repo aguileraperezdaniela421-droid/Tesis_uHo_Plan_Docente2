@@ -24,6 +24,12 @@ from .exportar import TIPOS, a_pdf, a_xlsx, descarga
 from .forms import BusquedaActividadesForm, BusquedaPlanesForm, curso_por_defecto
 
 
+def curso_elegido(request):
+    """El curso pedido en `?curso=`, si es un identificador válido; si no, None."""
+    valor = request.GET.get('curso', '')
+    return CursoAcademico.objects.filter(pk=valor).first() if valor.isdigit() else None
+
+
 class ConsultaMixin(UserPassesTestMixin):
     """Solo quien consulta planes de otros; los datos salen siempre de su ámbito."""
 
@@ -133,7 +139,7 @@ class TableroView(ConsultaMixin, TemplateView):
     template_name = 'reportes/tablero.html'
 
     def get_context_data(self, **kwargs):
-        curso = CursoAcademico.objects.filter(pk=self.request.GET.get('curso') or None).first()
+        curso = curso_elegido(self.request)
         curso = curso or curso_por_defecto()
         datos = servicios.tablero(self.request.user, curso) if curso else None
         return super().get_context_data(
@@ -204,7 +210,7 @@ class InformeConsolidadoView(ConsultaMixin, View):
     def get(self, request, formato):
         if formato not in TIPOS:
             raise Http404
-        curso = CursoAcademico.objects.filter(pk=request.GET.get('curso') or None).first()
+        curso = curso_elegido(request)
         curso = curso or curso_por_defecto()
         if curso is None:
             raise Http404
