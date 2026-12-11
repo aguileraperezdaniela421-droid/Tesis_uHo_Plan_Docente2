@@ -26,6 +26,8 @@ El plan se crea como **borrador**, con las actividades sugeridas de la plantilla
 docente (instructor, asistente, auxiliar o titular). Las que vienen de la plantilla aparecen como
 **Por completar** hasta que usted indique su resultado previsto.
 
+![Plan recién creado: las actividades de la plantilla aparecen «Por completar»](img/profesor-borrador.png)
+
 > Solo puede tener un plan por curso. Mientras está en borrador nadie más lo ve.
 
 ### Copiar del curso anterior
@@ -51,6 +53,8 @@ Pulse **Añadir actividad**, o **Editar** en una existente, y complete:
 | Actividad del plan superior | Si la actividad responde a una del plan de la universidad, la facultad o el departamento, elíjala. Si no, deje "— Ninguna —". |
 | Horas previstas | Horas que dedicará en el curso. |
 | Fecha límite | Debe estar dentro del curso. |
+
+![Formulario de una actividad del plan](img/profesor-actividad.png)
 
 Arriba del plan verá el total de horas y las horas por dimensión.
 
@@ -85,6 +89,8 @@ Mientras tanto, su agenda sigue abierta con la versión aprobada vigente.
 Menú **Mi agenda**, o **Ver la agenda** en el plan. Se abre cuando el plan tiene una versión
 aprobada.
 
+![Agenda del mes, con las tareas, sus horas y el total](img/profesor-agenda.png)
+
 Pulse **Nueva tarea** y complete:
 
 | Campo | Regla |
@@ -94,6 +100,8 @@ Pulse **Nueva tarea** y complete:
 | Descripción y resultado | Obligatorios. |
 | Horas ejecutadas | Mayores que 0. Entre todas sus tareas de un día no pueden pasar de 24 h. |
 | Justificación | Obligatoria en las tareas extraordinarias. |
+
+![Nueva tarea](img/profesor-nueva-tarea.png)
 
 - Cada tarea suma sus horas a **una sola** actividad, para no contar dos veces el mismo trabajo.
 - Las extraordinarias no suman a ninguna actividad ni cambian el plan.
@@ -109,7 +117,11 @@ pueden descargar usted y quienes pueden ver su plan.
 
 ## 6. Informar el avance de las actividades
 
-En el plan, la columna **Avance** muestra una barra por actividad. Pulse **Registrar avance**:
+En el plan, la columna **Avance** muestra una barra por actividad.
+
+![Plan aprobado: horas ejecutadas, avance por actividad y una actividad atrasada](img/profesor-plan.png)
+
+Pulse **Registrar avance**:
 
 | Campo | Qué poner |
 |---|---|
@@ -117,6 +129,8 @@ En el plan, la columna **Avance** muestra una barra por actividad. Pulse **Regis
 | Estado | No iniciada, En proceso o Cumplida. |
 | Cantidad lograda | Solo si la actividad tiene cantidad meta (por ejemplo, 1 de 2 artículos). Si llega a la meta, el estado debe ser *Cumplida*. |
 | Comentario | Obligatorio: qué ha logrado. |
+
+![Avance de una actividad: estado actual, formulario e historial](img/profesor-avance.png)
 
 - **Cómo se calcula el porcentaje:** con cantidad meta, es lo logrado entre la meta (máximo
   100 %). Sin cantidad meta, depende del estado: No iniciada 0 %, En proceso 50 %, Cumplida 100 %.
@@ -134,6 +148,8 @@ administración.
 1. Dentro del plazo, pulse **Autoevaluarme**.
 2. Escriba su **valoración** del semestre (obligatoria) y, si las hubo, sus **dificultades**.
 3. Puede **corregirla** mientras el plazo esté abierto y su jefe no haya evaluado el semestre.
+
+![Evaluaciones del plan: autoevaluación y evaluación de cada semestre](img/profesor-evaluaciones.png)
 
 Recibirá un aviso cuando el plazo esté por vencer y otro cuando su jefe registre la evaluación.
 En la misma pantalla verá el resultado, las observaciones y los acuerdos.

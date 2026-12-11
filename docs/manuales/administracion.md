@@ -45,11 +45,16 @@ Menú **Estructura**. La jerarquía es **Sede → Facultad o centro → Departam
   Aprueban y evalúan los planes de los jefes de departamento y de los responsables de facultad,
   respectivamente.
 
+![Jefaturas con su período de vigencia](img/admin-jefaturas.png)
+
 > Mientras un departamento no tenga jefe vigente, sus profesores no pueden enviar el plan.
 
 ## 2. Cuentas de usuario
 
 Menú **Usuarios**.
+
+![Lista de usuarios con sus roles](img/admin-usuarios.png)
+
 
 1. **Crear cuenta:** usuario, nombre, apellidos, correo y, si se conoce, el identificador AGA.
    La contraseña inicial se la entrega usted a la persona, y el sistema le pedirá cambiarla al
@@ -63,6 +68,8 @@ Menú **Usuarios**.
    - **Restablecer contraseña**, si la persona la olvidó.
 3. **Las cuentas no se borran:** desmarque *Cuenta activa*. Una cuenta inactiva no entra, sus
    tokens de API dejan de funcionar y no recibe avisos.
+
+![Ficha de una persona: cuenta, perfil docente y roles](img/admin-usuario.png)
 
 El rol de jefe de departamento **no se asigna aquí**: sale de la jefatura vigente (sección 1).
 
@@ -79,6 +86,8 @@ Menú **Catálogos**.
   cierre). En ese plazo los profesores se autoevalúan y, desde la apertura, los jefes pueden
   evaluar. Los avisos de vencimiento se basan en estas fechas.
 
+![Semestres y plazos de evaluación](img/admin-semestres.png)
+
 ## 4. Catálogos
 
 - **Dimensiones:** vienen cargadas Docencia, Investigación, Extensión, Superación y Gestión. No
@@ -92,6 +101,8 @@ Menú **Catálogos**.
 - **Plantillas** y **Actividades de plantilla:** una plantilla por categoría docente, con
   actividades sugeridas y horas previstas. Cada plan nuevo empieza con la plantilla de la
   categoría del profesor.
+
+![Escala de resultados de evaluación](img/admin-resultados.png)
 
 ## 5. Configuración general
 
@@ -114,6 +125,8 @@ sede, de una facultad o de un departamento, para que los profesores vinculen las
    archivo.
 3. **Confirmar o descartar.** Solo se puede confirmar si no hay errores: se importa todo o nada.
 
+![Subir un archivo de plan superior](img/admin-importar.png)
+
 **Reimportar** un archivo corregido actualiza las actividades por su **código**, sin duplicarlas.
 Nunca se borra nada: las actividades que ya no vienen en el archivo se conservan, para no romper
 los vínculos de los profesores. El historial conserva cada versión subida, con su archivo y quién
@@ -127,6 +140,8 @@ filtrar por usuario, acción y fechas.
 
 - Las contraseñas nunca se guardan; solo consta que se establecieron o se cambiaron.
 - Los registros no se pueden modificar ni borrar desde el sistema.
+
+![Registro de auditoría](img/admin-auditoria.png)
 
 ## 8. Tareas del servidor
 

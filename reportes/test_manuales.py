@@ -2,6 +2,7 @@ import tempfile
 from io import StringIO
 from pathlib import Path
 
+from django.conf import settings
 from django.core.management import call_command
 from django.test import SimpleTestCase
 
@@ -53,6 +54,16 @@ class ManualesTests(SimpleTestCase):
         self.assertEqual(lista[1], (1, '•', 'Detalle anidado'))
         tabla = next(b for b in bloques(EJEMPLO) if b[0] == 'tabla')[1]
         self.assertEqual(tabla, [['Campo', 'Regla'], ['Fecha', 'No futura']])
+
+    def test_imagen(self):
+        resultado = bloques('Texto\n\n![Pantalla del plan](img/plan.png)\n')
+        self.assertEqual(resultado[1], ('imagen', ('Pantalla del plan', 'img/plan.png')))
+
+    def test_pdf_con_imagen(self):
+        logo = Path(settings.BASE_DIR) / 'static' / 'img' / 'logo-uho.png'
+        texto = f'# Prueba\n\n![El logo]({logo.name})\n\n![No existe](falta.png)\n'
+        contenido = manual_a_pdf(texto, base=logo.parent)
+        self.assertTrue(contenido.startswith(b'%PDF'))
 
     def test_pdf(self):
         contenido = manual_a_pdf(EJEMPLO, comun='## Lo común\n\nEntrar con su usuario.')

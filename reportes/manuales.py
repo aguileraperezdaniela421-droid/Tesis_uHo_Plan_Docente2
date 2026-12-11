@@ -2,7 +2,7 @@
 
 Admite el Markdown que usan los manuales: títulos (#, ##, ###), párrafos, listas con viñetas o
 numeradas (con un nivel de anidación y líneas de continuación), tablas, notas (>), bloques de
-código, separadores (---), **negrita**, *cursiva*, `código` y [enlaces](destino) (se muestra solo el texto).
+código, separadores (---), imágenes (![pie](ruta)), **negrita**, *cursiva*, `código` y [enlaces](destino) (se muestra solo el texto).
 """
 import re
 from io import BytesIO
@@ -17,6 +17,7 @@ from reportlab.lib.units import cm
 from reportlab.lib.utils import ImageReader
 from reportlab.platypus import (
     Image,
+    KeepTogether,
     LongTable,
     Paragraph,
     Preformatted,
@@ -33,6 +34,7 @@ GRIS = colors.HexColor('#F4F5F8')
 
 TITULO = re.compile(r'^(#{1,3}) (.*)$')
 ELEMENTO = re.compile(r'^(\s*)([-*]|\d+\.)\s+(.*)$')
+IMAGEN = re.compile(r'^!\[([^\]]*)\]\(([^)]+)\)$')
 # Caracteres que la fuente estándar del PDF (WinAnsi) no incluye.
 SUSTITUTOS = {'→': '›'}
 
@@ -56,7 +58,7 @@ def _inicia_bloque(linea):
     limpia = linea.strip()
     return (
         not limpia or limpia.startswith(('```', '|', '>')) or limpia == '---'
-        or TITULO.match(limpia) or ELEMENTO.match(linea)
+        or TITULO.match(limpia) or ELEMENTO.match(linea) or IMAGEN.match(limpia)
     )
 
 
@@ -79,6 +81,9 @@ def bloques(texto):
         elif TITULO.match(limpia):
             marcas, contenido = TITULO.match(limpia).groups()
             resultado.append((f'h{len(marcas)}', contenido))
+            i += 1
+        elif IMAGEN.match(limpia):
+            resultado.append(('imagen', IMAGEN.match(limpia).groups()))
             i += 1
         elif limpia == '---':
             resultado.append(('separador', None))
@@ -142,6 +147,8 @@ def _estilos():
         'celda': ParagraphStyle('celda', fontName='Helvetica', fontSize=9, leading=12),
         'cabecera': ParagraphStyle('cab', fontName='Helvetica-Bold', fontSize=9, leading=12,
                                    textColor=colors.white),
+        'pie': ParagraphStyle('pie', fontName='Helvetica-Oblique', fontSize=8.5, leading=11,
+                              textColor=colors.HexColor('#555555'), alignment=1),
         'codigo': ParagraphStyle('codigo', fontName='Courier', fontSize=8.5, leading=11,
                                  backColor=GRIS, borderPadding=6, spaceBefore=4, spaceAfter=10),
     }
@@ -155,7 +162,25 @@ def _anchos(filas, disponible):
     return [disponible * p / sum(pesos) for p in pesos]
 
 
-def _flowables(lista_bloques, estilos, ancho):
+def _imagen(pie, ruta, base, estilos, ancho):
+    archivo = Path(base) / ruta
+    if not archivo.exists():
+        return [Paragraph(f'<i>[Falta la imagen {escape(ruta)}]</i>', estilos['pie'])]
+    alto_max = 17 * cm
+    original_ancho, original_alto = ImageReader(str(archivo)).getSize()
+    escala = min(ancho / original_ancho, alto_max / original_alto)
+    imagen = Image(str(archivo), width=original_ancho * escala, height=original_alto * escala)
+    marco = Table([[imagen], [Paragraph(en_linea(pie), estilos['pie'])]])
+    marco.setStyle(TableStyle([
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('LEFTPADDING', (0, 0), (-1, -1), 0), ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+        ('TOPPADDING', (0, 0), (0, 0), 0), ('BOTTOMPADDING', (0, 0), (0, 0), 0),
+    ]))
+    # La imagen y su pie nunca se separan de página.
+    return [Spacer(1, 4), KeepTogether([marco]), Spacer(1, 10)]
+
+
+def _flowables(lista_bloques, estilos, ancho, base='.'):
     historia = []
     for tipo, datos in lista_bloques:
         if tipo in ('h1', 'h2', 'h3', 'p'):
@@ -196,14 +221,18 @@ def _flowables(lista_bloques, estilos, ancho):
             historia += [nota, Spacer(1, 8)]
         elif tipo == 'codigo':
             historia.append(Preformatted(datos, estilos['codigo']))
+        elif tipo == 'imagen':
+            historia += _imagen(*datos, base, estilos, ancho)
         elif tipo == 'separador':
             historia.append(HRFlowable(width='100%', thickness=0.5, color=colors.HexColor('#C8CCD6'),
                                        spaceBefore=6, spaceAfter=6))
     return historia
 
 
-def manual_a_pdf(texto, comun=''):
-    """PDF de un manual. `comun` (Markdown) se inserta antes de la primera sección."""
+def manual_a_pdf(texto, comun='', base=None):
+    """PDF de un manual. `comun` (Markdown) se inserta antes de la primera sección; las
+    imágenes se buscan a partir de `base` (por defecto, docs/manuales)."""
+    base = base or Path(settings.BASE_DIR) / 'docs' / 'manuales'
     lista = bloques(texto)
     titulo = next((datos for tipo, datos in lista if tipo == 'h1'), 'Manual')
     if comun:
@@ -232,6 +261,6 @@ def manual_a_pdf(texto, comun=''):
         imagen = Image(str(logo), width=ancho * 1.4 * cm / alto, height=1.4 * cm)
         imagen.hAlign = 'LEFT'
         historia += [imagen, Spacer(1, 10)]
-    historia += _flowables(lista, _estilos(), documento.width)
+    historia += _flowables(lista, _estilos(), documento.width, base)
     documento.build(historia, onFirstPage=pie, onLaterPages=pie)
     return salida.getvalue()

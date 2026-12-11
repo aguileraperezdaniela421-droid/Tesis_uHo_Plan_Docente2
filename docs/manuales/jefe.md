@@ -8,7 +8,7 @@ Este manual es para quien aprueba y evalúa planes de otros:
 | Responsable de facultad o centro | Los jefes de departamento de su facultad |
 | Responsable de sede | Los responsables de facultad de su sede |
 
-Los **directivos autorizados** usan solo la parte de consultas (secciones 5 y 6): ven los planes
+Los **directivos autorizados** usan solo la parte de consultas (secciones 7 y 8): ven los planes
 de su ámbito, pero no aprueban ni evalúan.
 
 Su rol viene de su nombramiento vigente, que registra la administración. Si cambia el jefe, los
@@ -28,6 +28,8 @@ Menú **Revisión**. Reúne todo lo que espera una decisión suya:
 - **Evaluaciones pendientes:** semestres cuyo plazo de evaluación ya abrió y cierres anuales
   listos para registrar.
 
+![Bandeja de revisión](img/jefe-revision.png)
+
 También recibe un **aviso** cada vez que le llega algo nuevo y cuando un plazo está por vencer.
 
 ## 2. Aprobar o devolver un plan
@@ -37,6 +39,8 @@ También recibe un **aviso** cada vez que le llega algo nuevo y cuando un plazo 
    existe, la actividad del plan superior a la que responde.
 3. Escriba sus **observaciones**. Son opcionales para aprobar y **obligatorias para devolver**.
 4. Pulse **Aprobar** o **Devolver con observaciones**.
+
+![Plan en revisión, con la decisión arriba](img/jefe-aprobar.png)
 
 Al aprobar, el sistema guarda una **versión fija** del plan con su nombre y la fecha. Esa versión
 no se puede alterar y se consulta en el historial, al pie del plan. Al profesor le llega un aviso
@@ -72,6 +76,8 @@ En cada plan aprobado de su ámbito puede consultar, sin modificar nada:
    hay, los **acuerdos**.
 4. Pulse **Registrar evaluación**.
 
+![Evaluación del semestre: avance de referencia, autoevaluación y formulario](img/jefe-evaluar.png)
+
 - **El resultado lo decide usted.** El sistema no lo calcula: el avance es solo un dato de
   apoyo.
 - La evaluación guarda la **versión del plan evaluada**, el avance de ese momento, su nombre y la
@@ -100,9 +106,13 @@ ni planes de otros departamentos, y su propio plan no se incluye.
   - los profesores que **aún no han enviado** su plan;
   - una tabla por departamento;
   - cuántos planes están evaluados por semestre y cómo se reparten los resultados.
+
+![Tablero del ámbito](img/jefe-tablero.png)
 - **Buscar planes:** por profesor, curso, sede, facultad, departamento y estado.
 - **Buscar actividades:** por texto, dimensión, curso, departamento, situación (atrasada, sin
   avances, en proceso, cumplida…) y vínculo con el plan superior.
+
+![Buscar actividades](img/jefe-buscar.png)
 
 ## 8. Informes
 
