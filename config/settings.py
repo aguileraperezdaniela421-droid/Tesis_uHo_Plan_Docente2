@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'evaluaciones',
     'notificaciones',
     'reportes',
+    'api',
 ]
 
 MIDDLEWARE = [

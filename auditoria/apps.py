@@ -41,4 +41,5 @@ class AuditoriaConfig(AppConfig):
             'evaluaciones.Autoevaluacion',
             'evaluaciones.EvaluacionParcial',
             'evaluaciones.CierreAnual',
+            'api.TokenAPI',
         )

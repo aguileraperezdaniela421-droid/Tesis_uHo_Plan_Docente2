@@ -12,7 +12,8 @@ from .contexto import peticion_actual
 from .models import RegistroAuditoria
 
 Accion = RegistroAuditoria.Accion
-IGNORADOS = {'id', 'last_login', 'date_joined'}
+# `huella` identifica un token de API: no debe copiarse al registro.
+IGNORADOS = {'id', 'last_login', 'date_joined', 'huella'}
 
 
 def registrar(accion, request=None, usuario=None, nombre_usuario='', **datos):
