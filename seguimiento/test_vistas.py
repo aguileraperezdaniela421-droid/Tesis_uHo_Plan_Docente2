@@ -32,6 +32,11 @@ class VistasTests(SeguimientoBase):
         self.client.force_login(self.profe)
         self.assertContains(self.client.get(self.url()), 'Registrar avance')
 
+    def test_la_fecha_viene_con_la_de_hoy(self):
+        self.client.force_login(self.profe)
+        respuesta = self.client.get(self.url())
+        self.assertContains(respuesta, f'value="{self.hoy.isoformat()}"')
+
     def test_jefe_consulta_sin_formulario(self):
         self.client.force_login(self.jefe)
         respuesta = self.client.get(self.url())

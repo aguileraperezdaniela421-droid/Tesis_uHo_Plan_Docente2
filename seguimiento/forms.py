@@ -14,7 +14,9 @@ class AvanceForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['fecha'].initial = timezone.localdate()
+        # El registro nuevo trae la fecha vacía y taparía el valor inicial del campo.
+        if not self.is_bound and self.instance.fecha is None:
+            self.initial['fecha'] = timezone.localdate()
         actividad = self.instance.actividad
         if actividad.meta_cantidad is None:
             del self.fields['cantidad']
