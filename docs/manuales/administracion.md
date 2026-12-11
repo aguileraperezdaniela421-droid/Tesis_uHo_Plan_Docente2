@@ -17,7 +17,9 @@ los planes**; eso corresponde a los jefes y responsables.
   contraseña. La confirmación vale 5 minutos.
 
 **Segregación de funciones:** un administrador no puede cambiar sus propios roles, su jefatura ni
-su perfil docente. Eso lo hace un Superadmin.
+su perfil docente. Tampoco puede restablecer la contraseña de quien aprueba o evalúa su propio
+plan, ni registrar o cambiar los cargos de su propio departamento, facultad o sede, ni gestionar
+las cuentas de otros administradores o del Superadmin. Todo eso lo hace un Superadmin.
 
 ---
 
@@ -40,7 +42,8 @@ Menú **Estructura**. La jerarquía es **Sede → Facultad o centro → Departam
 - **Jefaturas:** cada departamento tiene **un solo jefe a la vez**, con fecha de inicio y,
   opcionalmente, de fin (ambas incluidas). El sistema rechaza períodos que se solapen.
   - **Para cambiar de jefe:** ponga la fecha de fin a la jefatura actual y cree la nueva.
-  - Una jefatura ya iniciada no se borra, porque forma parte del historial.
+  - De una jefatura ya iniciada solo se puede cambiar la fecha de fin (no a una fecha pasada), y
+    no se borra, porque forma parte del historial.
 - **Responsables de facultad** y **Responsables de sede:** las mismas reglas de vigencia.
   Aprueban y evalúan los planes de los jefes de departamento y de los responsables de facultad,
   respectivamente.

@@ -49,8 +49,9 @@ plantillas de `templates/crud/`.
 - **No hay auto-registro.** El administrador crea las cuentas desde *Usuarios → Crear cuenta*; la persona
   debe cambiar la contraseña la primera vez que entra.
 - La primera cuenta de administración se crea con `python manage.py createsuperuser`.
-- Tras 5 intentos fallidos desde un mismo equipo, ese usuario queda bloqueado 15 minutos. El
-  conteo se guarda en memoria: se reinicia al reiniciar el servidor y supone un solo proceso.
+- Tras 5 intentos fallidos desde un mismo equipo, ese usuario queda bloqueado 15 minutos en ese
+  equipo; tras 15 desde cualquier equipo, queda bloqueado en todos. El conteo se guarda en la
+  caché: con la caché por defecto (en memoria) se reinicia al reiniciar el servidor.
 - La sesión caduca tras 30 minutos de inactividad o al cerrar el navegador.
 - Los valores anteriores se ajustan en `.env`.
 - Para la autenticación institucional, ver [integracion_aga.md](integracion_aga.md).
@@ -70,7 +71,9 @@ plantillas de `templates/crud/`.
 - Una persona puede tener varios roles.
 - Solo un Superadmin modifica las cuentas de administradores y superadministradores.
 - **Segregación de funciones:** un administrador no puede cambiar sus propios roles, su jefatura
-  ni su perfil docente. Lo hace un Superadmin.
+  ni su perfil docente. Tampoco puede restablecer la contraseña de quien aprueba o evalúa su propio
+  plan, ni registrar o cambiar los cargos de su propio departamento, facultad o sede, ni nombrar
+  en un cargo a una cuenta privilegiada. Todo eso lo hace un Superadmin.
 - Las cuentas no se borran: se desactivan.
 - Toda consulta por ámbito debe usar `cuentas.permisos.departamentos_visibles`.
 
@@ -149,7 +152,8 @@ Menú *Estructura* (solo administración). Jerarquía: **Sede → Facultad o cen
   (ambas incluidas). El sistema rechaza períodos que se solapen.
 - Cada facultad o centro tiene **un responsable a la vez**, con las mismas reglas de vigencia.
 - Para cambiar de jefe: poner fecha final a la jefatura actual y crear la nueva.
-- Una jefatura ya iniciada no se borra, porque es historial.
+- De una jefatura ya iniciada (también si empieza hoy) solo se cambia la fecha final, y no a una
+  fecha pasada; no se borra, porque es historial. Solo un Superadmin puede corregir el resto.
 
 ## Instalación para desarrollo
 

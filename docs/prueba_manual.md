@@ -342,9 +342,6 @@ python manage.py respaldar --destino respaldos-prueba
 La revisión independiente encontró defectos que aún se están corrigiendo. Si los ve durante la
 prueba, no hace falta anotarlos:
 
-- Un administrador (no Superadmin) todavía puede cambiar roles, perfil y cargos de un Superadmin,
-  restablecer la clave de su propio jefe y reescribir una jefatura ya iniciada.
-- Los tokens de la API no caducan ni se revocan al cambiar la contraseña.
 - Reimportar una actividad superior cambiando su dimensión rompe los vínculos de los profesores.
 - En SQLite se aceptan a la vez "Extensión" y "EXTENSIÓN".
 - Un texto de más de unos 3000 caracteres hace fallar el PDF del informe, y algunos caracteres

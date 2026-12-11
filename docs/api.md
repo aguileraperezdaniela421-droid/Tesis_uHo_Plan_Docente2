@@ -17,8 +17,9 @@ mismos permisos por ámbito que la web: cada token ve exactamente lo que su due�
    También se acepta `Bearer` en lugar de `Token`.
 
 - El sistema guarda solo una huella (SHA-256) del token, no el token.
-- Cada persona tiene como máximo 5 tokens activos. Un token se **revoca** en la misma pantalla y
-  deja de funcionar de inmediato; también deja de funcionar si la cuenta se desactiva.
+- Cada persona tiene como máximo 5 tokens activos. Un token **caduca a los 90 días** y se puede
+  **revocar** antes en la misma pantalla. También deja de funcionar si la cuenta se desactiva, si
+  se le cambia o restablece la contraseña, o mientras tenga pendiente el cambio de contraseña.
 - La pantalla muestra el último uso de cada token. Las altas y revocaciones quedan en la
   auditoría.
 - La sesión del navegador **no** sirve para la API: siempre hace falta el token.
@@ -38,7 +39,7 @@ Todos responden JSON y solo admiten `GET` (otro método → `405`).
 
 | Código | Cuándo |
 |---|---|
-| `401` | Sin token, token no válido, revocado o de una cuenta desactivada. |
+| `401` | Sin token, token no válido, caducado, revocado, o de una cuenta desactivada o con cambio de contraseña pendiente. |
 | `404` | Plan que no existe o que no está en el ámbito; página inexistente. |
 | `405` | Método distinto de `GET`. |
 

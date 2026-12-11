@@ -856,5 +856,6 @@ Tabla `api_tokenapi`.
 | `prefijo` | Texto (11) | Sí | Inicio del token. |
 | `huella` | Texto (64) | Sí | Huella. Única. |
 | `creado` | Fecha y hora | No | Creado. Automática al crear. |
+| `caduca` | Fecha y hora | No | Caduca. |
 | `ultimo_uso` | Fecha y hora | No | Último uso. |
 | `revocado` | Fecha y hora | No | Revocado. |
