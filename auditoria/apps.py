@@ -38,4 +38,7 @@ class AuditoriaConfig(AppConfig):
             'agenda.TareaDiaria',
             'agenda.Evidencia',
             'seguimiento.AvanceActividad',
+            'evaluaciones.Autoevaluacion',
+            'evaluaciones.EvaluacionParcial',
+            'evaluaciones.CierreAnual',
         )

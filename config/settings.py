@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     'importaciones',
     'agenda',
     'seguimiento',
+    'evaluaciones',
 ]
 
 MIDDLEWARE = [
