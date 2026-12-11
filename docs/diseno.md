@@ -164,7 +164,7 @@ Cada módulo incluye sus pruebas.
 | Mockup de referencia | 1 |
 | Quién aprueba el plan del responsable de sede | Antes del piloto |
 | Plantilla institucional XLSX | Resuelto: plantilla básica en [importaciones.md](importaciones.md) |
-| Escala de evaluación | 13 |
+| Escala de evaluación | Resuelto: configurable, con valores iniciales a confirmar ([evaluaciones.md](evaluaciones.md)) |
 | Servidor de correo de la intranet | 14 |
 | Sistema operativo del servidor de producción | 18 |
 | Checklist Excel de aceptación | Al final, con el proyecto aprobado y probado |
