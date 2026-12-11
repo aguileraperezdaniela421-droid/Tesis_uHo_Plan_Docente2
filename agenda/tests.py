@@ -353,3 +353,32 @@ class IntegracionPlanTests(AgendaBase):
         self.assertRedirects(respuesta, reverse('planes:detalle', args=[self.mi_plan.pk]))
         self.assertContains(respuesta, 'Tiene tareas, evidencias o avances registrados')
         self.assertTrue(type(self.clases).objects.filter(pk=self.clases.pk).exists())
+
+
+class HorasSimultaneasTests(AgendaBase):
+    def test_se_vuelve_a_comprobar_el_maximo_al_guardar(self):
+        """Otra petición registra 20 h justo después de validar el formulario y antes de guardar."""
+        from unittest import mock
+
+        from .forms import TareaForm
+
+        validar = TareaForm._post_clean
+
+        def con_otra_peticion(formulario):
+            validar(formulario)
+            TareaDiaria.objects.create(
+                plan=self.mi_plan, actividad=self.clases, fecha=self.hoy,
+                descripcion='Simultánea', horas=Decimal('20'), resultado='x',
+            )
+
+        self.client.force_login(self.profe)
+        datos = {
+            'fecha': self.hoy.isoformat(), 'actividad': self.clases.pk, 'descripcion': 'Otra',
+            'horas': '8', 'resultado': 'x',
+        }
+        with mock.patch.object(TareaForm, '_post_clean', con_otra_peticion):
+            respuesta = self.client.post(reverse('agenda:crear', args=[self.mi_plan.pk]), datos)
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(
+            list(TareaDiaria.objects.values_list('descripcion', flat=True)), ['Simultánea']
+        )

@@ -17,6 +17,10 @@
     </dl>
   </div></div>
 
+  {% if pendiente %}
+    <div class="alert alert-info">Esta actividad se añadió en una modificación que aún no está aprobada: podrá registrar su avance cuando se apruebe.</div>
+  {% endif %}
+
   {% if form %}
     <div class="card tarjeta-uho mb-3"><div class="card-body">
       <h2 class="h6 titulo-uho">Registrar avance</h2>

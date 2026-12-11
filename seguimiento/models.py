@@ -25,6 +25,11 @@ class AvanceActividad(Inmutable):
         'cantidad lograda', max_digits=8, decimal_places=1, null=True, blank=True,
         validators=[MinValueValidator(0, 'La cantidad no puede ser negativa.')],
     )
+    # Meta que regía al registrar el avance: cambiarla después no reescribe este porcentaje.
+    meta_cantidad = models.DecimalField(
+        'cantidad meta vigente', max_digits=8, decimal_places=1, null=True, blank=True,
+        editable=False,
+    )
     comentario = models.TextField('comentario')
     autor = models.ForeignKey(settings.AUTH_USER_MODEL, models.PROTECT, related_name='+')
     creado = models.DateTimeField(auto_now_add=True)
@@ -37,8 +42,22 @@ class AvanceActividad(Inmutable):
     def __str__(self):
         return f'{self.fecha:%d/%m/%Y} · {self.get_estado_display()}'
 
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.actividad_id:
+            from planes.servicios import meta_aprobada
+
+            self.meta_cantidad = meta_aprobada(self.actividad)
+        super().save(*args, **kwargs)
+
     def clean(self):
+        from planes.servicios import actividad_aprobada, meta_aprobada
+
         errores = {}
+        if self.actividad_id and not actividad_aprobada(self.actividad):
+            errores['actividad'] = (
+                'Esta actividad aún no está aprobada: registre su avance cuando se apruebe la '
+                'modificación del plan.'
+            )
         if self.fecha and self.actividad_id:
             curso = self.actividad.plan.curso
             if self.fecha > timezone.localdate():
@@ -52,11 +71,16 @@ class AvanceActividad(Inmutable):
 
             if semestre_evaluado(self.actividad.plan, self.fecha):
                 errores['fecha'] = MENSAJE_EVALUADO
-        meta = self.actividad.meta_cantidad if self.actividad_id else None
+        meta = meta_aprobada(self.actividad) if self.actividad_id else None
         if meta is not None:
             if self.cantidad is None:
                 errores['cantidad'] = 'Indique la cantidad lograda.'
             elif self.cantidad >= meta and self.estado != self.Estado.CUMPLIDA:
                 errores['estado'] = 'Si alcanzó la meta, el estado es Cumplida.'
+            elif self.cantidad < meta and self.estado == self.Estado.CUMPLIDA:
+                errores['estado'] = (
+                    f'Para marcarla como Cumplida, la cantidad debe llegar a la meta '
+                    f'({meta.normalize():f}).'
+                )
         if errores:
             raise ValidationError(errores)

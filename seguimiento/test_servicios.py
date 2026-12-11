@@ -85,10 +85,10 @@ class ResumenPlanTests(SeguimientoBase):
 
     def test_resumen_consultas_constantes(self):
         self.avance()
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(3):
             servicios.resumen_plan(self.mi_plan)
         for numero in range(4):
             otra = self.actividad(self.mi_plan, f'Otra {numero}')
             self.avance(actividad=otra)
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(3):
             servicios.resumen_plan(self.mi_plan)

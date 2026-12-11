@@ -5,7 +5,7 @@ from django.db.models import Q
 
 from planes.models import ActividadPlan
 from planes.permisos import planes_visibles
-from seguimiento.servicios import ponderado, porcentaje, ultimos_avances
+from seguimiento.servicios import actividades_aprobadas, ponderado, porcentaje, ultimos_avances
 
 
 def planes_del_ambito(usuario):
@@ -24,7 +24,7 @@ def buscar_texto_persona(texto):
 def avances_de_planes(planes):
     """Avance total de cada plan, en dos consultas para toda la lista."""
     ids = [plan.pk for plan in planes]
-    actividades = list(ActividadPlan.objects.filter(plan__in=ids))
+    actividades = [a for lista in actividades_aprobadas(ids).values() for a in lista]
     vigentes = ultimos_avances(actividades)
     pares = {}
     for actividad in actividades:
@@ -50,9 +50,13 @@ def actividades_con_situacion(actividades):
 
 def filtro_situacion(situacion, hoy):
     """Condición sobre `estado_actual` para cada situación de la búsqueda."""
+    from planes.models import VersionPlan
+
     no_cumplida = Q(estado_actual__isnull=True) | Q(estado_actual__in=['no_iniciada', 'en_proceso'])
+    # Como en el tablero y los avisos: solo cuentan los planes con una versión aprobada.
+    aprobado = Q(plan__in=VersionPlan.objects.values('plan'))
     return {
-        'atrasada': Q(fecha_limite__lt=hoy) & no_cumplida,
+        'atrasada': Q(fecha_limite__lt=hoy) & no_cumplida & aprobado,
         'sin_avances': Q(estado_actual__isnull=True),
         'no_iniciada': Q(estado_actual='no_iniciada'),
         'en_proceso': Q(estado_actual='en_proceso'),
@@ -62,7 +66,7 @@ def filtro_situacion(situacion, hoy):
 
 def tablero(usuario, curso):
     """Cifras del ámbito de una persona para un curso (sin su propio plan)."""
-    from django.db.models import Count, Sum
+    from django.db.models import Count
     from django.utils import timezone
 
     from catalogos.models import ResultadoEvaluacion
@@ -87,11 +91,9 @@ def tablero(usuario, curso):
         .order_by('usuario__first_name', 'usuario__username')
     ]
 
-    actividades = list(
-        ActividadPlan.objects.filter(plan__in=ids_version)
-        .select_related('dimension', 'plan__departamento')
-        .annotate(ejecutadas=Sum('tareas__horas'))
-    )
+    # Siempre sobre la versión aprobada vigente de cada plan.
+    actividades = [a for lista in actividades_aprobadas(ids_version).values() for a in lista]
+    departamento_de = dict(con_version.values_list('pk', 'departamento'))
     vigentes = ultimos_avances(actividades)
     dimensiones, departamentos_avance, atrasos = {}, {}, {}
     todas = []
@@ -99,15 +101,16 @@ def tablero(usuario, curso):
         valor = porcentaje(actividad, vigentes.get(actividad.pk))
         par = (valor, actividad.horas_previstas)
         todas.append(par)
-        fila = dimensiones.setdefault(actividad.dimension.nombre, {
-            'nombre': actividad.dimension.nombre, 'pares': [], 'previstas': CERO, 'ejecutadas': CERO,
+        fila = dimensiones.setdefault(actividad.dimension, {
+            'nombre': actividad.dimension, 'pares': [], 'previstas': CERO, 'ejecutadas': CERO,
         })
         fila['pares'].append(par)
         fila['previstas'] += actividad.horas_previstas
-        fila['ejecutadas'] += actividad.ejecutadas or CERO
-        departamentos_avance.setdefault(actividad.plan.departamento_id, []).append(par)
+        fila['ejecutadas'] += actividad.ejecutadas
+        departamento = departamento_de[actividad.plan_id]
+        departamentos_avance.setdefault(departamento, []).append(par)
         if atrasada(actividad, valor, hoy):
-            atrasos[actividad.plan.departamento_id] = atrasos.get(actividad.plan.departamento_id, 0) + 1
+            atrasos[departamento] = atrasos.get(departamento, 0) + 1
     for fila in dimensiones.values():
         fila['avance'] = ponderado(fila.pop('pares'))
 
@@ -163,7 +166,6 @@ def tablero(usuario, curso):
 
 def consolidado(usuario, curso, agrupar='departamento'):
     """Filas por sede o por departamento (y una de total) con las cifras del ámbito."""
-    from django.db.models import Sum
     from django.utils import timezone
 
     from evaluaciones.models import EvaluacionParcial
@@ -184,9 +186,7 @@ def consolidado(usuario, curso, agrupar='departamento'):
         Plan.objects.filter(pk__in=[p.pk for p in planes], versiones__isnull=False)
         .values_list('pk', flat=True)
     )
-    actividades = list(
-        ActividadPlan.objects.filter(plan__in=aprobados).annotate(ejecutadas=Sum('tareas__horas'))
-    )
+    actividades = [a for lista in actividades_aprobadas(aprobados).values() for a in lista]
     vigentes = ultimos_avances(actividades)
     semestres = list(curso.semestres.order_by('numero'))
     evaluados = set(
@@ -199,7 +199,7 @@ def consolidado(usuario, curso, agrupar='departamento'):
                                                         'ejecutadas': CERO, 'atrasadas': 0})
         datos['pares'].append((valor, actividad.horas_previstas))
         datos['previstas'] += actividad.horas_previstas
-        datos['ejecutadas'] += actividad.ejecutadas or CERO
+        datos['ejecutadas'] += actividad.ejecutadas
         datos['atrasadas'] += atrasada(actividad, valor, hoy)
 
     def fila(nombre, miembros):

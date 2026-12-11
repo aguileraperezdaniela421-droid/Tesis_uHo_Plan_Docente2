@@ -34,7 +34,7 @@ def informe_plan(plan):
             ' · '.join(filter(None, [a.nombre_indicador, a.meta, (
                 f'Cantidad meta: {a.meta_cantidad.normalize():f}' if a.meta_cantidad else ''
             )])),
-            a.horas_previstas, a.ejecutadas or 0, _porcentaje(porcentajes[a.pk]), a.fecha_limite,
+            a.horas_previstas, a.ejecutadas or 0, _porcentaje(porcentajes.get(a.pk)), a.fecha_limite,
         ]
         for a in actividades
     ])

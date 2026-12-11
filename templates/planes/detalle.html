@@ -62,7 +62,7 @@
               <td>{{ actividad.nombre_indicador|default:"—" }}{% if actividad.meta %}<div class="small text-secondary">Meta: {{ actividad.meta }}</div>{% endif %}{% if actividad.meta_cantidad is not None %}<div class="small text-secondary">Cantidad meta: {{ actividad.meta_cantidad|floatformat:"-1" }}</div>{% endif %}</td>
               <td>{{ actividad.horas_previstas }}</td>
               <td>{{ actividad.ejecutadas|default:"0" }}{% if agenda_abierta %}<div class="small"><a href="{% url 'agenda:evidencias_actividad' actividad.pk %}">Evidencias</a></div>{% endif %}</td>
-              <td style="min-width: 8rem">{% if agenda_abierta %}{% include "seguimiento/_barra.html" with valor=actividad.avance only %}<div class="small"><a href="{% url 'seguimiento:actividad' actividad.pk %}">{% if puede_registrar %}Registrar avance{% else %}Historial{% endif %}</a></div>{% else %}—{% endif %}</td>
+              <td style="min-width: 8rem">{% if agenda_abierta and actividad.aprobada %}{% include "seguimiento/_barra.html" with valor=actividad.avance only %}<div class="small"><a href="{% url 'seguimiento:actividad' actividad.pk %}">{% if puede_registrar %}Registrar avance{% else %}Historial{% endif %}</a></div>{% elif agenda_abierta %}<span class="badge text-bg-light border">Pendiente de aprobación</span>{% else %}—{% endif %}</td>
               <td class="text-nowrap">{{ actividad.fecha_limite|date:"d/m/Y" }}{% if actividad.atrasada %}<div><span class="badge text-bg-danger">Atrasada</span></div>{% endif %}</td>
               {% if puede_editar %}
                 <td class="text-end text-nowrap">

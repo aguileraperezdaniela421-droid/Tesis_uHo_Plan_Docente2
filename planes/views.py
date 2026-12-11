@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import UserPassesTestMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError
 from django.db.models import ProtectedError, Q, Sum
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -20,7 +21,7 @@ from django.views.generic import (
 
 from agenda.permisos import puede_escribir
 from evaluaciones.servicios import pendientes
-from seguimiento.servicios import atrasada, resumen_plan
+from seguimiento.servicios import actividades_aprobadas, atrasada, ponderado, porcentajes_de
 
 from . import flujo, servicios
 from .forms import ActividadForm, CopiarForm, CrearPlanForm, ObservacionesForm
@@ -55,7 +56,11 @@ class CrearPlanView(UserPassesTestMixin, FormView):
         return super().get_context_data(url_lista=reverse('planes:lista'), **kwargs)
 
     def form_valid(self, form):
-        plan = servicios.crear_plan(self.request.user, form.cleaned_data['curso'])
+        try:
+            plan = servicios.crear_plan(self.request.user, form.cleaned_data['curso'])
+        except IntegrityError:  # Doble envío: el otro ya creó el plan de ese curso.
+            messages.info(self.request, 'Ya tiene un plan para ese curso.')
+            return redirect('planes:lista')
         messages.success(self.request, 'Plan creado como borrador.')
         return redirect('planes:detalle', plan.pk)
 
@@ -72,8 +77,9 @@ def _acciones(plan, usuario):
         'puede_decidir': decide and en_revision,
         'puede_solicitar': es_autor
         and plan.estado == Plan.Estado.APROBADO
-        and not plan.modificacion_solicitada,
-        'puede_autorizar': decide and plan.modificacion_solicitada,
+        and not plan.modificacion_solicitada
+        and not flujo.cerrado(plan),
+        'puede_autorizar': decide and plan.modificacion_solicitada and not flujo.cerrado(plan),
         'impedimento': flujo.impedimento_para_enviar(plan) if es_autor and plan.editable else '',
         'decisiones': plan.decisiones.select_related('autor', 'version'),
         'form_observaciones': ObservacionesForm(),
@@ -96,12 +102,19 @@ class PlanDetalleView(DetailView):
                 'dimension', 'tipo', 'indicador', 'actividad_superior'
             ).annotate(ejecutadas=Sum('tareas__horas'))
         )
-        _, avance_total, porcentajes = resumen_plan(self.object)
+        aprobadas = {a.pk: a for a in actividades_aprobadas([self.object])[self.object.pk]}
+        porcentajes = porcentajes_de(list(aprobadas.values()))
+        avance_total = ponderado(
+            [(porcentajes[pk], a.horas_previstas) for pk, a in aprobadas.items()]
+        )
         abierta = self.object.versiones.exists()
         horas = {}
         for actividad in actividades:
-            actividad.avance = porcentajes[actividad.pk]
-            actividad.atrasada = abierta and atrasada(actividad, actividad.avance)
+            # Una actividad añadida en una modificación aún no aprobada no tiene avance.
+            aprobada = aprobadas.get(actividad.pk) if abierta else None
+            actividad.aprobada = aprobada is not None
+            actividad.avance = porcentajes.get(actividad.pk) if aprobada else None
+            actividad.atrasada = aprobada is not None and atrasada(aprobada, actividad.avance)
             nombre = actividad.dimension.nombre
             horas[nombre] = horas.get(nombre, 0) + actividad.horas_previstas
         contexto.update(
@@ -125,7 +138,7 @@ class MiPlanEditableMixin:
 
     def dispatch(self, request, *args, **kwargs):
         self.plan = self.buscar_plan()
-        if not self.plan.editable:
+        if not self.plan.editable or flujo.cerrado(self.plan):
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)
 

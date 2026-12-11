@@ -3,6 +3,7 @@ from pathlib import Path
 from django import forms
 
 from core.widgets import FechaInput
+from planes.servicios import actividades_de_version, version_vigente
 
 from .models import EXTENSIONES, MAX_BYTES, TareaDiaria
 
@@ -20,7 +21,13 @@ class TareaForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         campo = self.fields['actividad']
-        campo.queryset = self.instance.plan.actividades.select_related('dimension')
+        plan = self.instance.plan
+        actividades = plan.actividades.select_related('dimension')
+        # Solo las de la versión aprobada vigente (no las añadidas en una modificación en curso).
+        aprobadas = actividades_de_version(version_vigente(plan))
+        if aprobadas is not None:
+            actividades = actividades.filter(pk__in=list(aprobadas))
+        campo.queryset = actividades
         grupos = {}
         for actividad in campo.queryset:
             grupos.setdefault(actividad.dimension.nombre, []).append(

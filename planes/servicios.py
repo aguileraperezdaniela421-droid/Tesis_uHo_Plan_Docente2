@@ -69,3 +69,35 @@ def copiar_actividades(plan, actividades):
         existentes.add((origen.dimension_id, origen.descripcion))
         copiadas += 1
     return copiadas
+
+
+def version_vigente(plan):
+    """Última versión aprobada del plan, o None si nunca se aprobó."""
+    return plan.versiones.order_by('-numero').first()
+
+
+def actividades_de_version(version):
+    """Actividades guardadas en la versión ({id: datos}), o None si no hay versión o si la versión
+    no guarda su detalle (copias antiguas): en ese caso valen las actividades actuales."""
+    if version is None:
+        return None
+    entradas = (version.contenido or {}).get('actividades')
+    if entradas is None:
+        return None
+    return {entrada['id']: entrada for entrada in entradas}
+
+
+def actividad_aprobada(actividad):
+    """¿La actividad forma parte de la versión aprobada vigente? Sin versión, cualquiera vale."""
+    aprobadas = actividades_de_version(version_vigente(actividad.plan))
+    return aprobadas is None or actividad.pk in aprobadas
+
+
+def meta_aprobada(actividad):
+    """Cantidad meta de la actividad según la versión aprobada vigente (la actual si no consta)."""
+    from decimal import Decimal
+
+    entrada = (actividades_de_version(version_vigente(actividad.plan)) or {}).get(actividad.pk)
+    if entrada is None or 'meta_cantidad' not in entrada:
+        return actividad.meta_cantidad
+    return Decimal(entrada['meta_cantidad']) if entrada['meta_cantidad'] is not None else None

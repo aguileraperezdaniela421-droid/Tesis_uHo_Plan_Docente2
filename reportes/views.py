@@ -12,7 +12,7 @@ from cuentas.permisos import consulta_ambito
 from . import servicios
 from django.utils import timezone
 
-from planes.models import ActividadPlan
+from planes.models import ActividadPlan, VersionPlan
 from seguimiento.servicios import porcentaje, ultimos_avances
 
 from catalogos.models import CursoAcademico
@@ -102,9 +102,16 @@ class BuscarActividadesView(ConsultaMixin, ListView):
         actividades = list(actividades)
         vigentes = ultimos_avances(actividades)
         hoy = timezone.localdate()
+        aprobados = set(
+            VersionPlan.objects.filter(plan__in={a.plan_id for a in actividades})
+            .values_list('plan', flat=True)
+        )
         for actividad in actividades:
             actividad.avance = porcentaje(actividad, vigentes.get(actividad.pk))
-            actividad.atrasada = actividad.fecha_limite < hoy and actividad.estado_actual != 'cumplida'
+            actividad.atrasada = (
+                actividad.plan_id in aprobados and actividad.fecha_limite < hoy
+                and actividad.estado_actual != 'cumplida'
+            )
         return actividades
 
     def get(self, request, *args, **kwargs):

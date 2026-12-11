@@ -61,7 +61,9 @@ def avisos_diarios(hoy=None):
     from catalogos.models import Configuracion, Semestre
     from planes import flujo
     from planes.models import Plan
-    from seguimiento.servicios import atrasada, porcentaje, ultimos_avances
+    from seguimiento.servicios import (
+        actividades_aprobadas, atrasada, porcentaje, ultimos_avances,
+    )
 
     hoy = hoy or timezone.localdate()
     dias = Configuracion.actual().dias_aviso
@@ -93,11 +95,17 @@ def avisos_diarios(hoy=None):
                 url, clave=f'evaluar-{plan.pk}-{semestre.pk}',
             ))
 
-    for plan in abiertos.select_related('profesor', 'curso', 'departamento'):
-        vencidas = list(plan.actividades.filter(fecha_limite__lt=hoy))
-        vigentes = ultimos_avances(vencidas)
+    planes = list(abiertos.select_related('profesor', 'curso', 'departamento'))
+    # Sobre la versión aprobada vigente; las borradas en una modificación en curso no se avisan.
+    aprobadas = actividades_aprobadas(planes)
+    vencidas = [
+        a for lista in aprobadas.values() for a in lista if a.existe and a.fecha_limite < hoy
+    ]
+    vigentes = ultimos_avances(vencidas)
+    for plan in planes:
         atrasos = [
-            a for a in vencidas if atrasada(a, porcentaje(a, vigentes.get(a.pk)), hoy)
+            a for a in vencidas
+            if a.plan_id == plan.pk and atrasada(a, porcentaje(a, vigentes.get(a.pk)), hoy)
         ]
         for actividad in atrasos:
             creados += len(notificar(

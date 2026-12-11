@@ -8,6 +8,7 @@ from django.views.generic import TemplateView
 
 from agenda import permisos
 from planes.models import ActividadPlan, Plan
+from planes.servicios import actividad_aprobada
 
 from . import servicios
 from .forms import AvanceForm
@@ -29,7 +30,11 @@ class AvanceActividadView(View):
         self.plan = self.actividad.plan
         if not permisos.puede_consultar(request.user, self.plan):
             raise Http404
-        self.puede_escribir = permisos.puede_escribir(request.user, self.plan)
+        # Una actividad añadida en una modificación aún sin aprobar no admite avances.
+        self.pendiente = not actividad_aprobada(self.actividad)
+        self.puede_escribir = (
+            permisos.puede_escribir(request.user, self.plan) and not self.pendiente
+        )
         return super().dispatch(request, *args, **kwargs)
 
     def nuevo_form(self, data=None):
@@ -47,6 +52,7 @@ class AvanceActividadView(View):
             'porcentaje': servicios.porcentaje(self.actividad, actual),
             'ejecutadas': self.actividad.tareas.aggregate(total=Sum('horas'))['total'] or 0,
             'puede_escribir': self.puede_escribir,
+            'pendiente': self.pendiente,
             'form': form if self.puede_escribir else None,
         })
 

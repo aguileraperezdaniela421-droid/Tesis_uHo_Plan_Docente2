@@ -1,8 +1,10 @@
 from datetime import date
 
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.messages.views import SuccessMessageMixin
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 from django.db.models import ProtectedError, Sum
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -13,6 +15,7 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 
 from catalogos.models import Configuracion
 from evaluaciones.flujo import MENSAJE_EVALUADO, semestre_evaluado
+from evaluaciones.models import EvaluacionParcial
 from planes.models import ActividadPlan, Plan
 
 from . import permisos, servicios
@@ -96,6 +99,9 @@ class TareaDetalleView(DetailView):
     def post(self, request, pk):
         self.object = self.get_object()
         _exigir_escritura(request.user, self.object.plan)
+        if semestre_evaluado(self.object.plan, self.object.fecha):
+            messages.error(request, MENSAJE_EVALUADO)
+            return redirect('agenda:tarea', pk=self.object.pk)
         form = EvidenciaForm(request.POST, request.FILES)
         if not form.is_valid():
             return self.render_to_response(self.get_context_data(form=form))
@@ -160,8 +166,19 @@ class EvidenciaBorrarView(View):
         _exigir_escritura(request.user, evidencia.plan)
         if evidencia.tarea_id:
             destino = reverse('agenda:tarea', args=[evidencia.tarea_id])
+            bloqueo = MENSAJE_EVALUADO if semestre_evaluado(
+                evidencia.plan, evidencia.tarea.fecha
+            ) else ''
         else:
             destino = reverse('agenda:evidencias_actividad', args=[evidencia.actividad_id])
+            # El evaluador ya la tuvo a la vista: se conserva.
+            vista = EvaluacionParcial.objects.filter(
+                plan=evidencia.plan, fecha__gte=evidencia.subida
+            ).exists()
+            bloqueo = 'Esta evidencia ya se tuvo en cuenta en una evaluación: no se puede borrar.' if vista else ''
+        if bloqueo:
+            messages.error(request, bloqueo)
+            return redirect(destino)
         servicios.borrar_evidencia(evidencia)
         messages.success(request, 'Evidencia borrada.')
         return redirect(destino)
@@ -180,7 +197,23 @@ class TareaEscrituraMixin(SuccessMessageMixin):
         return super().get_context_data(titulo='Tarea', url_lista=url_lista, **kwargs)
 
 
-class TareaCrearView(TareaEscrituraMixin, CreateView):
+class RevalidarHorasMixin:
+    """Crear o editar una tarea: se bloquea al profesor y se valida de nuevo al guardar, para que
+    dos envíos simultáneos no superen juntos las 24 h del día (en PostgreSQL; SQLite ya serializa
+    las escrituras)."""
+
+    def form_valid(self, form):
+        with transaction.atomic():
+            get_user_model().objects.select_for_update().get(pk=self.plan.profesor_id)
+            try:
+                form.instance.full_clean()
+            except ValidationError as error:
+                form.add_error(None, error)
+                return self.form_invalid(form)
+            return super().form_valid(form)
+
+
+class TareaCrearView(RevalidarHorasMixin, TareaEscrituraMixin, CreateView):
     form_class = TareaForm
     success_message = 'Tarea registrada.'
     extra_context = {'encabezado': 'Nueva tarea'}
@@ -207,7 +240,7 @@ class MiTareaMixin(TareaEscrituraMixin):
         return super().dispatch(request, *args, **kwargs)
 
 
-class TareaEditarView(MiTareaMixin, UpdateView):
+class TareaEditarView(RevalidarHorasMixin, MiTareaMixin, UpdateView):
     form_class = TareaForm
     success_message = 'Cambios guardados.'
     extra_context = {'encabezado': 'Editar tarea'}

@@ -177,8 +177,19 @@ def devolver(plan, usuario, observaciones):
 
 
 @_bloqueando_el_plan
+def cerrado(plan):
+    """¿El plan tiene el cierre anual? Desde entonces el año no admite cambios."""
+    return hasattr(plan, 'cierre')
+
+
+def _exigir_sin_cierre(plan):
+    if cerrado(plan):
+        raise ValidationError('El plan ya tiene el cierre anual: no admite modificaciones.')
+
+
 def solicitar_modificacion(plan, usuario, motivo):
     _exigir_autor(plan, usuario)
+    _exigir_sin_cierre(plan)
     if plan.estado != Estado.APROBADO or plan.modificacion_solicitada:
         raise ValidationError('No se puede solicitar una modificación en este momento.')
     motivo = _exigir_texto(motivo, 'Indique el motivo de la modificación.')
@@ -196,6 +207,7 @@ def _exigir_solicitud(plan):
 
 @_bloqueando_el_plan
 def autorizar_modificacion(plan, usuario, observaciones=''):
+    _exigir_sin_cierre(plan)
     _exigir_solicitud(plan)
     _exigir_aprobador(plan, usuario)
     plan.estado = Estado.CAMBIOS

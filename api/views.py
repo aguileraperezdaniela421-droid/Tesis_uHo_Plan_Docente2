@@ -14,7 +14,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
 from planes.permisos import planes_visibles
-from seguimiento.servicios import atrasada, resumen_plan
+from seguimiento.servicios import actividades_aprobadas, atrasada, resumen_plan
 
 from .models import TokenAPI
 
@@ -170,6 +170,7 @@ def avance(request, pk):
     if encontrado is None:
         return _error('Plan no encontrado.', 404)
     filas, total, porcentajes = resumen_plan(encontrado)
+    aprobadas = actividades_aprobadas([encontrado])[encontrado.pk]
     hoy = timezone.localdate()
     return JsonResponse({
         'plan': encontrado.pk,
@@ -182,6 +183,6 @@ def avance(request, pk):
         'actividades': [
             {'id': a.pk, 'avance': _numero(porcentajes[a.pk]),
              'atrasada': atrasada(a, porcentajes[a.pk], hoy)}
-            for a in encontrado.actividades.all()
+            for a in aprobadas
         ],
     })

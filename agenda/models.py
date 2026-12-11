@@ -52,6 +52,14 @@ class TareaDiaria(models.Model):
         errores = {}
         if self.plan_id and self.actividad_id and self.actividad.plan_id != self.plan_id:
             errores['actividad'] = 'La actividad debe ser de este plan.'
+        elif self.actividad_id:
+            from planes.servicios import actividad_aprobada
+
+            if not actividad_aprobada(self.actividad):
+                errores['actividad'] = (
+                    'Esta actividad aún no está aprobada: registre la tarea cuando se apruebe la '
+                    'modificación del plan.'
+                )
         if not self.actividad_id and not self.justificacion.strip():
             errores['justificacion'] = 'Justifique la tarea extraordinaria.'
         if self.fecha and self.plan_id:

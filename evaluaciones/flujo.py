@@ -24,9 +24,13 @@ def plazo_abierto(semestre, hoy=None):
 
 
 def semestre_evaluado(plan, fecha):
-    """¿La fecha cae en un semestre de este plan que ya fue evaluado?"""
+    """¿La fecha cae en un semestre ya evaluado y no es posterior al día de esa evaluación?
+
+    Si se evalúa antes de que acabe el semestre, los días que quedan siguen abiertos.
+    """
     return EvaluacionParcial.objects.filter(
-        plan=plan, semestre__inicio__lte=fecha, semestre__fin__gte=fecha
+        plan=plan, semestre__inicio__lte=fecha, semestre__fin__gte=fecha,
+        fecha__date__gte=fecha,
     ).exists()
 
 
