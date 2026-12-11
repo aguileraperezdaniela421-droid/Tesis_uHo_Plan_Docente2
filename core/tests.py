@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.messages import constants
 from django.contrib.messages.storage.base import Message
 from django.template.loader import render_to_string
+from django.templatetags.static import static
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
@@ -31,9 +32,9 @@ class InicioTests(TestCase):
 
         self.assertTemplateUsed(respuesta, 'base.html')
         self.assertTemplateUsed(respuesta, 'partials/navbar.html')
-        self.assertContains(respuesta, 'img/logo-uho.png')
-        self.assertContains(respuesta, 'vendor/bootstrap/css/bootstrap.min.css')
-        self.assertContains(respuesta, 'css/uho.css')
+        # static() da la ruta real: en producción lleva la huella del archivo en el nombre.
+        for ruta in ('img/logo-uho.png', 'vendor/bootstrap/css/bootstrap.min.css', 'css/uho.css'):
+            self.assertContains(respuesta, static(ruta))
 
 
 class IntranetTests(SimpleTestCase):
