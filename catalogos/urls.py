@@ -14,6 +14,7 @@ for ruta, prefijo in (
     ('indicadores', 'Indicador'),
     ('plantillas', 'Plantilla'),
     ('actividades', 'Actividad'),
+    ('resultados', 'Resultado'),
 ):
     urlpatterns += [
         path(f'{ruta}/', getattr(views, f'{prefijo}Lista').as_view(), name=ruta),

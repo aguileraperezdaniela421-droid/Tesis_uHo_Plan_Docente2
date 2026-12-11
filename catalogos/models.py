@@ -243,3 +243,22 @@ class Configuracion(models.Model):
     @classmethod
     def actual(cls):
         return cls.objects.filter(pk=1).first() or cls(pk=1)
+
+
+class ResultadoEvaluacion(models.Model):
+    """Escala de evaluación del plan. Se ajusta a la norma institucional vigente."""
+
+    nombre = models.CharField('nombre', max_length=60)
+    orden = models.PositiveSmallIntegerField('orden', help_text='Posición en la escala (1 = mejor).')
+    activo = models.BooleanField('activo', default=True)
+
+    class Meta:
+        verbose_name = 'resultado de evaluación'
+        verbose_name_plural = 'resultados de evaluación'
+        ordering = ['orden', 'nombre']
+        constraints = [
+            _nombre_unico('resultado_nombre_unico', 'Ya existe un resultado con ese nombre.')
+        ]
+
+    def __str__(self):
+        return self.nombre

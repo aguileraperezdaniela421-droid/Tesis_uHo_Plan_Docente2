@@ -19,7 +19,7 @@ from .models import (
     TipoActividad,
 )
 
-LISTAS = ['cursos', 'semestres', 'dimensiones', 'tipos', 'indicadores', 'plantillas', 'actividades']
+LISTAS = ['cursos', 'semestres', 'dimensiones', 'tipos', 'indicadores', 'plantillas', 'actividades', 'resultados']
 
 
 class Base(TestCase):
@@ -198,4 +198,28 @@ class VistasTests(Base):
         self.assertEqual(Configuracion.actual().dias_aviso, 5)
         self.assertTrue(
             RegistroAuditoria.objects.filter(modelo='catalogos.configuracion').exists()
+        )
+
+
+class ResultadoEvaluacionTests(Base):
+    def test_la_escala_inicial_viene_cargada_en_orden(self):
+        from .models import ResultadoEvaluacion
+
+        self.assertEqual(
+            list(ResultadoEvaluacion.objects.values_list('nombre', flat=True)),
+            ['Excelente', 'Bien', 'Regular', 'Mal'],
+        )
+
+    def test_el_nombre_no_se_repite(self):
+        from .models import ResultadoEvaluacion
+
+        with self.assertRaises(ValidationError):
+            ResultadoEvaluacion(nombre='bien', orden=9).full_clean()
+
+    def test_queda_auditado(self):
+        from .models import ResultadoEvaluacion
+
+        ResultadoEvaluacion.objects.create(nombre='Satisfactorio', orden=5)
+        self.assertTrue(
+            RegistroAuditoria.objects.filter(modelo='catalogos.resultadoevaluacion').exists()
         )

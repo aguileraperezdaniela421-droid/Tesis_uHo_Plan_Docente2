@@ -13,6 +13,7 @@ from .models import (
     Dimension,
     Indicador,
     Plantilla,
+    ResultadoEvaluacion,
     Semestre,
     TipoActividad,
 )
@@ -222,3 +223,29 @@ class ConfiguracionView(SoloAdministradorMixin, SuccessMessageMixin, UpdateView)
 
     def get_context_data(self, **kwargs):
         return super().get_context_data(url_lista=reverse('core:inicio'), **kwargs)
+
+
+class ResultadoBase:
+    model = ResultadoEvaluacion
+    titulo = 'Resultados de evaluación'
+    ruta = 'catalogos:resultados'
+
+
+class ResultadoLista(ResultadoBase, crud.ListaView):
+    columnas = (
+        ('Orden', lambda r: r.orden),
+        ('Resultado', lambda r: r.nombre),
+        ('Estado', estado),
+    )
+
+
+class ResultadoCrear(ResultadoBase, crud.CrearView):
+    fields = ['nombre', 'orden', 'activo']
+
+
+class ResultadoEditar(ResultadoBase, crud.EditarView):
+    fields = ['nombre', 'orden', 'activo']
+
+
+class ResultadoBorrar(ResultadoBase, crud.BorrarView):
+    pass

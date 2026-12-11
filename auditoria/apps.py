@@ -27,6 +27,7 @@ class AuditoriaConfig(AppConfig):
             'catalogos.Plantilla',
             'catalogos.ActividadPlantilla',
             'catalogos.Configuracion',
+            'catalogos.ResultadoEvaluacion',
             'planes.Plan',
             'planes.ActividadPlan',
             'planes.VersionPlan',
