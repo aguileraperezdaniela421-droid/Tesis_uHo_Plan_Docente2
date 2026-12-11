@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block titulo %}Tokens de API{% endblock %}
+
+{% block contenido %}
+  <h1 class="h3 titulo-uho mb-1">Tokens de API</h1>
+  <p class="text-secondary">Permiten a otros programas consultar, solo en lectura, los mismos planes que usted ve en el sistema. Trátelos como una contraseña.</p>
+
+  {% if nuevo %}
+    <div class="alert alert-success">
+      <p class="fw-semibold mb-1">Token creado. Cópielo ahora: no se volverá a mostrar.</p>
+      <code class="d-block user-select-all fs-6 text-break">{{ nuevo }}</code>
+    </div>
+  {% endif %}
+
+  <div class="row g-3">
+    <div class="col-lg-4">
+      <div class="card tarjeta-uho"><div class="card-body">
+        <h2 class="h6 titulo-uho">Nuevo token</h2>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+          {% include "partials/form_field.html" with field=form.nombre %}
+          {% include "partials/botones.html" with tipo="guardar" texto="Crear token" only %}
+        </form>
+      </div></div>
+      <div class="card tarjeta-uho mt-3"><div class="card-body small">
+        <h2 class="h6 titulo-uho">Cómo usarlo</h2>
+        <p class="mb-1">Envíelo en la cabecera de cada petición:</p>
+        <code class="d-block mb-2">Authorization: Token pd_…</code>
+        <p class="mb-1">Direcciones disponibles (solo lectura):</p>
+        <ul class="mb-0">
+          <li><code>{% url 'api:planes' %}</code></li>
+          <li><code>/api/v1/planes/&lt;id&gt;/</code></li>
+          <li><code>/api/v1/planes/&lt;id&gt;/avance/</code></li>
+        </ul>
+      </div></div>
+    </div>
+    <div class="col-lg-8">
+      <div class="card tarjeta-uho">
+        <div class="table-responsive">
+          <table class="table table-uho align-middle mb-0">
+            <thead><tr><th>Nombre</th><th>Inicio</th><th>Creado</th><th>Último uso</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+              {% for token in tokens %}
+                <tr>
+                  <td>{{ token.nombre }}</td>
+                  <td><code>{{ token.prefijo }}…</code></td>
+                  <td class="text-nowrap">{{ token.creado|date:"d/m/Y H:i" }}</td>
+                  <td class="text-nowrap">{{ token.ultimo_uso|date:"d/m/Y H:i"|default:"Nunca" }}</td>
+                  <td>{% if token.activo %}<span class="badge badge-uho">Activo</span>{% else %}<span class="badge text-bg-secondary">Revocado el {{ token.revocado|date:"d/m/Y" }}</span>{% endif %}</td>
+                  <td class="text-end">
+                    {% if token.activo %}
+                      <form method="post" action="{% url 'api:revocar' token.pk %}">
+                        {% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">Revocar</button>
+                      </form>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="6" class="text-center text-secondary py-4">No tiene tokens.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
