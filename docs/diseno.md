@@ -166,7 +166,7 @@ Cada módulo incluye sus pruebas.
 | Plantilla institucional XLSX | Resuelto: plantilla básica en [importaciones.md](importaciones.md) |
 | Escala de evaluación | Resuelto: configurable, con valores iniciales a confirmar ([evaluaciones.md](evaluaciones.md)) |
 | Servidor de correo de la intranet | Preparado y desactivado; se activa por `.env` ([notificaciones.md](notificaciones.md)) |
-| Sistema operativo del servidor de producción | 18 |
+| Sistema operativo del servidor de producción | Resuelto: procedimiento para Linux y Windows ([despliegue.md](despliegue.md)) |
 | Checklist Excel de aceptación | Al final, con el proyecto aprobado y probado |
 
 Los requisitos generales RG-01 a RG-70 no se toman como entrada de este diseño.

@@ -174,59 +174,8 @@ Pruebas: `python manage.py test`.
 
 ## Producción en la intranet
 
-> Este procedimiento es inicial. Falta probarlo con PostgreSQL y HTTPS en el servidor definitivo.
+El procedimiento completo, para **Linux y Windows**, está en [despliegue.md](despliegue.md):
+paquetes sin internet, PostgreSQL, `.env`, el servicio (systemd o Programador de tareas), HTTPS
+(nginx o Caddy), avisos diarios, copias de seguridad, restauración y actualización.
 
-### 1. Preparar las dependencias sin internet
-
-En un equipo con internet y el **mismo sistema operativo y versión de Python** que el servidor:
-
-```bash
-pip download -r requirements-prod.txt -d paquetes
-```
-
-Copiar la carpeta `paquetes/` al servidor e instalar allí:
-
-```bash
-pip install --no-index --find-links=paquetes -r requirements-prod.txt
-```
-
-### 2. Crear la base de datos PostgreSQL
-
-```sql
-CREATE USER plandocente WITH PASSWORD 'cambiar-esta-clave';
-CREATE DATABASE plandocente OWNER plandocente;
-```
-
-### 3. Configurar el archivo `.env`
-
-Partir de `.env.example` con `DJANGO_DEBUG=False`, `DB_ENGINE=postgresql`, los datos de la base de
-datos y el nombre del servidor en `DJANGO_ALLOWED_HOSTS`. Generar la clave secreta con:
-
-```bash
-python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"
-```
-
-### 4. Preparar y arrancar
-
-```bash
-python manage.py migrate
-python manage.py collectstatic --noinput
-python manage.py createsuperuser
-waitress-serve --listen=0.0.0.0:8000 config.wsgi:application
-```
-
-### 5. Avisos diarios y correo
-
-Programar `python manage.py enviar_avisos` una vez al día y, cuando se conozca el servidor de
-correo, activarlo en `.env`. Ambos pasos se explican en [notificaciones.md](notificaciones.md).
-
-### 6. HTTPS
-
-`waitress` no cifra las conexiones. Colocar delante un servidor web (nginx o IIS) con el
-certificado, definir `DJANGO_HTTPS=True` y arrancar así, para que se respeten sus cabeceras:
-
-```bash
-waitress-serve --listen=127.0.0.1:8000 --trusted-proxy=127.0.0.1 --trusted-proxy-headers="x-forwarded-for x-forwarded-proto" --clear-untrusted-proxy-headers config.wsgi:application
-```
-
-El servidor web debe enviar `X-Forwarded-For` y `X-Forwarded-Proto`.
+Los archivos listos para copiar están en `despliegue/linux/` y `despliegue/windows/`.

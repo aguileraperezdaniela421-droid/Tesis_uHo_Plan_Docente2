@@ -152,4 +152,5 @@ técnica:
   servidor de correo: [notificaciones.md](../notificaciones.md).
 - Activar la **autenticación AGA** cuando la universidad entregue el acceso:
   [integracion_aga.md](../integracion_aga.md).
-- Instalación, HTTPS y copias de seguridad: [README.md](../README.md).
+- Instalación en Linux o Windows, HTTPS, copias de seguridad y su restauración:
+  [despliegue.md](../despliegue.md).
