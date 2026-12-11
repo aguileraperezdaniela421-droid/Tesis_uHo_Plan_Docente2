@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block titulo %}Tablero{% endblock %}
+
+{% block contenido %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 titulo-uho mb-0">Tablero de mi ámbito</h1>
+    <form method="get" class="d-flex gap-2 align-items-center">
+      <label class="small text-secondary" for="curso">Curso</label>
+      <select class="form-select form-select-sm" id="curso" name="curso">
+        {% for c in cursos %}<option value="{{ c.pk }}"{% if c.pk == curso.pk %} selected{% endif %}>{{ c }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-sm btn-primary">Ver</button>
+    </form>
+  </div>
+
+  {% if not datos %}
+    <div class="alert alert-info">Aún no hay cursos académicos registrados.</div>
+  {% else %}
+    {% url 'reportes:actividades' as url_actividades %}
+    <div class="row g-3 mb-3">
+      {% include "reportes/_cifra.html" with etiqueta="Planes enviados" valor=datos.enviados only %}
+      {% include "reportes/_cifra.html" with etiqueta="Aprobados" valor=datos.aprobados only %}
+      {% include "reportes/_cifra.html" with etiqueta="En revisión" valor=datos.en_revision only %}
+      {% include "reportes/_cifra.html" with etiqueta="Devueltos" valor=datos.devueltos only %}
+      {% with avance=datos.avance_medio|floatformat:0|add:" %" %}
+        {% if datos.avance_medio is None %}
+          {% include "reportes/_cifra.html" with etiqueta="Avance medio" valor="—" nota="Sin planes aprobados" only %}
+        {% else %}
+          {% include "reportes/_cifra.html" with etiqueta="Avance medio" valor=avance nota="Ponderado por horas" only %}
+        {% endif %}
+      {% endwith %}
+      {% with url=url_actividades|add:"?situacion=atrasada" %}
+        {% include "reportes/_cifra.html" with etiqueta="Actividades atrasadas" valor=datos.atrasadas url=url nota="Ver la lista" only %}
+      {% endwith %}
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-lg-7">
+        <div class="card tarjeta-uho h-100">
+          <div class="card-body pb-0">
+            <h2 class="h6 titulo-uho">Avance por dimensión</h2>
+            <p class="small text-secondary mb-2">Planes aprobados · {{ datos.ejecutadas }} h ejecutadas de {{ datos.previstas }} h previstas</p>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-uho align-middle mb-0">
+              <thead><tr><th>Dimensión</th><th>Previstas</th><th>Ejecutadas</th><th style="width: 40%">Avance</th></tr></thead>
+              <tbody>
+                {% for fila in datos.dimensiones %}
+                  <tr><td>{{ fila.nombre }}</td><td>{{ fila.previstas }}</td><td>{{ fila.ejecutadas }}</td><td>{% include "seguimiento/_barra.html" with valor=fila.avance only %}</td></tr>
+                {% empty %}
+                  <tr><td colspan="4" class="text-center text-secondary py-4">Sin planes aprobados en este curso.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card tarjeta-uho h-100"><div class="card-body">
+          <h2 class="h6 titulo-uho">Sin plan enviado</h2>
+          <p class="small text-secondary">Profesores activos de los departamentos a su cargo que aún no han enviado su plan de {{ datos.curso }}.</p>
+          <ul class="list-unstyled small mb-0">
+            {% for persona in datos.sin_plan %}<li>{{ persona.nombre_visible }}</li>{% empty %}<li class="text-secondary">Ninguno.</li>{% endfor %}
+          </ul>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="card tarjeta-uho mb-3">
+      <div class="card-body pb-0"><h2 class="h6 titulo-uho">Por departamento</h2></div>
+      <div class="table-responsive">
+        <table class="table table-uho align-middle mb-0">
+          <thead><tr><th>Departamento</th><th>Planes</th><th>Aprobados</th><th>Atrasadas</th><th style="width: 30%">Avance</th></tr></thead>
+          <tbody>
+            {% for fila in datos.departamentos %}
+              <tr>
+                <td>{{ fila.departamento }}</td><td>{{ fila.planes }}</td><td>{{ fila.aprobados }}</td>
+                <td>{% if fila.atrasadas %}<span class="badge text-bg-danger">{{ fila.atrasadas }}</span>{% else %}0{% endif %}</td>
+                <td>{% include "seguimiento/_barra.html" with valor=fila.avance only %}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-secondary py-4">Sin planes en este curso.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-6">
+        <div class="card tarjeta-uho h-100"><div class="card-body">
+          <h2 class="h6 titulo-uho">Evaluaciones por semestre</h2>
+          {% for fila in datos.semestres %}
+            <div class="d-flex justify-content-between small mb-1"><span>{{ fila.semestre.get_numero_display }}</span><span>{{ fila.evaluados }} de {{ fila.total }} planes evaluados</span></div>
+          {% empty %}
+            <p class="small text-secondary mb-0">El curso no tiene semestres definidos.</p>
+          {% endfor %}
+        </div></div>
+      </div>
+      <div class="col-lg-6">
+        <div class="card tarjeta-uho h-100"><div class="card-body">
+          <h2 class="h6 titulo-uho">Resultados de las evaluaciones parciales</h2>
+          <table class="table table-sm align-middle mb-0">
+            <tbody>
+              {% for fila in datos.resultados %}
+                <tr title="{{ fila.resultado }}: {{ fila.cantidad }}">
+                  <td class="small text-nowrap" style="width: 30%">{{ fila.resultado }}</td>
+                  <td><div class="progress" style="height: .6rem" role="img" aria-label="{{ fila.resultado }}: {{ fila.cantidad }}"><div class="progress-bar bg-primary" style="width: {{ fila.proporcion }}%"></div></div></td>
+                  <td class="small text-end" style="width: 3rem">{{ fila.cantidad }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div></div>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

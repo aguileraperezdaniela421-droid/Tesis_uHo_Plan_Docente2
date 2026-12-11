@@ -10,7 +10,9 @@ from django.utils import timezone
 from planes.models import ActividadPlan
 from seguimiento.servicios import porcentaje, ultimos_avances
 
-from .forms import BusquedaActividadesForm, BusquedaPlanesForm
+from catalogos.models import CursoAcademico
+
+from .forms import BusquedaActividadesForm, BusquedaPlanesForm, curso_por_defecto
 
 
 class ConsultaMixin(UserPassesTestMixin):
@@ -86,4 +88,12 @@ class BuscarActividadesView(ConsultaMixin, ListView):
 
 
 class TableroView(ConsultaMixin, TemplateView):
-    pass
+    template_name = 'reportes/tablero.html'
+
+    def get_context_data(self, **kwargs):
+        curso = CursoAcademico.objects.filter(pk=self.request.GET.get('curso') or None).first()
+        curso = curso or curso_por_defecto()
+        datos = servicios.tablero(self.request.user, curso) if curso else None
+        return super().get_context_data(
+            datos=datos, cursos=CursoAcademico.objects.all(), curso=curso, **kwargs
+        )

@@ -1,0 +1,7 @@
+<div class="col-6 col-md-4 col-xl-2">
+  <div class="card h-100 tarjeta-uho"><div class="card-body py-2">
+    <div class="small text-secondary">{{ etiqueta }}</div>
+    <div class="fs-3 fw-semibold titulo-uho">{% if url %}<a class="text-decoration-none" href="{{ url }}">{{ valor }}</a>{% else %}{{ valor }}{% endif %}</div>
+    {% if nota %}<div class="small text-secondary">{{ nota }}</div>{% endif %}
+  </div></div>
+</div>
